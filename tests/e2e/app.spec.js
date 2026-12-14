@@ -201,17 +201,19 @@ test.describe("screenshoty", () => {
     await page.screenshot({ path: path.join(SHOTS, "desktop-potvrdit.png"), fullPage: true });
   });
 
-  test("mobil 390 px + tmavý režim", async ({ page }) => {
+  test("mobil 390 px – i při tmavém systému a data-theme=dark zůstane světlá", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page);
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(page.locator("li.row").first()).toBeVisible();
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(sw).toBeLessThanOrEqual(390);
     await expect(page.locator("form#add")).toHaveCSS("position", "fixed");
-    await page.screenshot({ path: path.join(SHOTS, "mobil-tmavy-dnes.png") });
+    await page.screenshot({ path: path.join(SHOTS, "mobil-dnes.png") });
     await tab(page, /K potvrzení/).click();
-    await page.screenshot({ path: path.join(SHOTS, "mobil-tmavy-potvrdit.png") });
+    await page.screenshot({ path: path.join(SHOTS, "mobil-potvrdit.png") });
   });
 
   test("360 px světlý bez vodorovného posunu", async ({ page }) => {

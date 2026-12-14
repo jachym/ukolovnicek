@@ -6,12 +6,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#1d3b2f);--ink:light-dark(#1d3b2f,#eef3f0);--mute:light-dark(#5a5a5a,#a9b8b0);
- --tint:light-dark(#d6f1e4,#24463a);--mint:light-dark(#a8e0c5,#b5ecd2);--card:light-dark(#eef8f3,#24463a);
- --rule:light-dark(#e2ece7,#2c5244);--pink:light-dark(#fbdde6,#4a2a35);--pinki:light-dark(#8a3550,#fbdde6);
- --link:light-dark(#2f7a58,#b5ecd2);--onmint:#1d3b2f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;
+ --bg:#ffffff;--ink:#1d3b2f;--mute:#5a5a5a;--tint:#d6f1e4;--mint:#a8e0c5;--card:#eef8f3;
+ --rule:#e2ece7;--pink:#fbdde6;--pinki:#8a3550;--link:#2f7a58;--onmint:#1d3b2f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 .in{max-width:1200px;margin:0 auto;padding-inline:max(3vw,16px)}
@@ -170,7 +167,7 @@ footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute);padding
 
 <script src="logic.js"></script>
 <script>{
-const VERSION="v1.1";
+const VERSION="v1.2";
 const L=globalThis.UkLogic;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

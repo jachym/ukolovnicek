@@ -3,6 +3,8 @@
 Zdroj: mockupy v `design/*.dc.html` (návrhové plátno v Claude). Tento dokument je závazná specifikace pro implementaci.
 
 ## Paleta – pastelové odstíny
+**Od v1.2 je aplikace vždy světlá** (bílé pozadí, ignoruje `prefers-color-scheme` i `data-theme`). Sloupec „Tmavý“ zůstává jen pro případný návrat tmavého režimu.
+
 | Token | Světlý | Tmavý | Použití |
 |---|---|---|---|
 | `--bg` | `#ffffff` | `#1d3b2f` | pozadí |
@@ -33,7 +35,7 @@ Bez stínů, bez zaoblení, bez gradientů. Plochy jsou ploché barevné bloky.
 3. **Týden a sprint** (`design/Tyden.dc.html`)
    - Tmavá hlavička, průběh sprintu (pruh).
    - Čtyři sloupce: Tento týden · Sprint (Linear, jen čtení) · Review fronta (čeká > 7 dní = růžově) · Rutiny + Příští sprint.
-4. **Mobil** (`design/Mobil.dc.html`) – Dnes na 390 px, tmavý režim, pole pro zachycení dole.
+4. **Mobil** (`design/Mobil.dc.html`) – Dnes na 390 px, pole pro zachycení dole. Mockup je v tmavém režimu; od v1.2 se používá světlé provedení.
 5. **Vše** (bez mockupu, doplněno ve v1.1) – všechny otevřené úkoly v sekcích podle horizontu (Hned → Dlouhodobě, s počty), řádky stejné jako v ostatních seznamech. Hotové a zrušené ne.
 6. **Rychlé zachycení** (`design/Zachyceni.dc.html`) – malé okno: textarea, návrh od Claude (štítky), Upravit / Uložit (Enter). Esc zavře.
 
