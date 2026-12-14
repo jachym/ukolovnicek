@@ -37,9 +37,10 @@ Bez stínů, bez zaoblení, bez gradientů. Plochy jsou ploché barevné bloky.
    - Čtyři sloupce: Tento týden · Sprint (Linear, jen čtení) · Review fronta (čeká > 7 dní = růžově) · Rutiny + Příští sprint.
 4. **Mobil** (`design/Mobil.dc.html`) – Dnes na 390 px, pole pro zachycení dole. Mockup je v tmavém režimu; od v1.2 se používá světlé provedení.
 5. **Vše** (bez mockupu, doplněno ve v1.1) – všechny otevřené úkoly v sekcích podle horizontu (Hned → Dlouhodobě, s počty), řádky stejné jako v ostatních seznamech. Hotové a zrušené ne.
-6. **Popis úkolu** (bez mockupu, v1.3) – klik na název úkolu (v K potvrzení tlačítko Popis nebo `E`) rozbalí pod řádkem detail: popis jako text se zachovanými řádky, Upravit (víceřádkové pole, Ctrl+Enter uloží, Esc zruší), „Udělat z toho kroky“ (Claude přepíše na číslované kroky; návrh se ukáže v rámečku mint a uloží se až po „Použít“). Odkaz na zdroj je v metadatech jako „odkaz“, úkol s popisem má štítek „popis“.
+6. **Popis úkolu** (bez mockupu, v1.3) – klik na název úkolu (v K potvrzení tlačítko Popis nebo `E`) rozbalí pod řádkem detail: popis jako text se zachovanými řádky, Upravit (víceřádkové pole, Ctrl+Enter uloží, Esc zruší), „Udělat z toho kroky“ (Claude přepíše na číslované kroky; návrh se ukáže v rámečku mint a uloží se až po „Použít“). Úkol s popisem má štítek „popis“. Od v1.5 je v detailu nahoře řádek **#N · Zdroj (výběr) · Odkaz (https://, uloží Enter nebo opuštění pole) · Kopírovat #N** (zkopíruje „#N Název“).
 7. **Rychlé zachycení** (`design/Zachyceni.dc.html`) – malé okno: textarea, návrh od Claude (štítky), Upravit / Uložit (Enter). Esc zavře.
 8. **Hledání** (bez mockupu, v1.4) – pole „Hledat…“ v liště záložek (na mobilu pod nimi). Při psaní obsah ukáže výsledky místo pohledu: „Hledání: N úkolů“, sekce Otevřené a Hotové (zrušené ne), řádky stejné jako jinde. Hledá v názvu, popisu, poznámce a zdroji, bez diakritiky a velikosti písmen, všechna slova musí sedět. Shoda jen v popisu/poznámce ukáže pod názvem úryvek. Žádná záložka není zvýrazněná; ✕, Esc nebo přepnutí záložky hledání zruší.
+9. **Čísla úkolů** (v1.5) – každý úkol má číslo `#N` (tučně na začátku metadat řádku, v kartě K potvrzení před zdrojem). Zdroj je v metadatech jako text, s odkazem jako „Slack ↗“. Hledání `#N` najde právě tento úkol.
 
 ## Klávesy
 | Kde | Klávesa | Akce |
