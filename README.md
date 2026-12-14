@@ -31,11 +31,23 @@ Mozkem systému je Claude: sbírá úkoly ze zdrojů, navrhuje jejich zařazení
 | [CLAUDE.md](CLAUDE.md) | Pravidla pro agenty |
 | [tasks/](tasks/) | Zadání pro agentní kola |
 
+## Vývoj
+
+Aplikace jsou statické soubory v `app/` bez build kroku. Testy (Node.js 22):
+
+```sh
+npm install
+npx playwright install chromium
+npm test            # jednotkové (node --test) + E2E (Playwright)
+npm run serve       # app/ na http://127.0.0.1:4173 (bez databáze)
+```
+
 ## Stav
 
 - [x] Diagnóza, inventura, kritéria, výběr varianty
 - [x] Plán schválen
 - [x] F0 prototyp: aplikace s databází, pohledy Dnes a K potvrzení (`app/index.html`)
+- [x] Redesign podle návrhu, jednotkové a E2E testy, CI (`tasks/01`)
 - [ ] Vývojová pipeline: design → kód → testy → deploy (viz [plán](docs/04-plan.md#vývojový-proces-agentní-vývoj))
 - [ ] F1: plánované synchronizace a souhrn do Slacku
 - [ ] F2: živý Linear, tlačítko „Do Linearu“, rutiny, desktopová instalace
