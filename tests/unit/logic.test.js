@@ -180,3 +180,42 @@ test("cleanSteps – odstraní ``` a okraje", () => {
   assert.equal(L.cleanSteps("1. A\r\n2. B"), "1. A\n2. B");
   assert.equal(L.cleanSteps(null), "");
 });
+
+test("fold: bez diakritiky a velikosti písmen", () => {
+  assert.equal(L.fold("Úklid ŽLUŤOUČKÝ kůň"), "uklid zlutoucky kun");
+  assert.equal(L.fold(null), "");
+});
+
+test("searchTasks: pole, více slov, hotové zvlášť, zrušené ne", () => {
+  const T = [
+    { id: "a", title: "Úklid sklepa", horizon: "tyden", status: "ok" },
+    { id: "b", title: "Server", description: "Návod: restart služby nginx", horizon: "dnes", status: "ok" },
+    { id: "c", title: "Poznámka", note: "připomenout úklid", status: "navrzeno" },
+    { id: "d", title: "Zdroj", source: "e-mail review", status: "ok" },
+    { id: "e", title: "Úklid půdy", status: "hotovo", updated_at: "2026-12-01T00:00:00Z" },
+    { id: "f", title: "Úklid garáže", status: "hotovo", updated_at: "2026-12-10T00:00:00Z" },
+    { id: "g", title: "Úklid zrušený", status: "zruseno" },
+    { title: "starý dokument bez polí uklid" },
+  ];
+  assert.equal(L.searchTasks(T, ""), null);
+  assert.equal(L.searchTasks(T, "   "), null);
+  const r = L.searchTasks(T, "UKLID");
+  assert.deepEqual(r.open.map((t) => t.id), ["a", "c", undefined]); // starý dokument bez id i polí
+  assert.deepEqual(r.done.map((t) => t.id), ["f", "e"]);
+  assert.deepEqual(L.searchTasks(T, "nginx").open.map((t) => t.id), ["b"]);
+  assert.deepEqual(L.searchTasks(T, "review").open.map((t) => t.id), ["d"]);
+  assert.deepEqual(L.searchTasks(T, "uklid sklep").open.map((t) => t.id), ["a"]);
+  assert.deepEqual(L.searchTasks(T, "uklid nginx").open, []);
+  assert.deepEqual(L.searchTasks(null, "x"), { open: [], done: [] });
+});
+
+test("snippet: úryvek kolem shody", () => {
+  const long = "Začátek " + "x".repeat(100) + " restart Služby nginx " + "y".repeat(100);
+  const s = L.snippet(long, "sluzby", 40);
+  assert.ok(s.startsWith("…") && s.endsWith("…"), s);
+  assert.ok(s.includes("Služby"), s);
+  assert.equal(L.snippet("Krátký text", "kratky"), "Krátký text");
+  assert.equal(L.snippet("řádek\n\ndruhý", "druhy"), "řádek druhý");
+  assert.equal(L.snippet("text", "nic"), "");
+  assert.equal(L.snippet(null, "x"), "");
+});
