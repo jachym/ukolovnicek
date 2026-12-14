@@ -33,7 +33,9 @@ test("normalize doplní chybějící pole starých dat", () => {
   assert.equal(n.status, "ok");
   assert.equal(n.target, "osobni");
   assert.equal(n.note, "");
+  assert.equal(n.description, "");
   assert.equal(n.id, "x");
+  assert.equal(L.normalize({ description: "a\nb" }).description, "a\nb");
   assert.equal(L.normalize({ title: null }).title, "");
   assert.equal(L.normalize({ horizon: "neznamy" }).horizon, "pozdeji");
 });
@@ -149,7 +151,7 @@ test("bySource – navržené podle zdroje", () => {
 
 test("newTask – výchozí hodnoty a validace", () => {
   const n = L.newTask({ title: "  Zavolat  " }, NOW);
-  assert.deepEqual(n, { title: "Zavolat", horizon: "dnes", size: "stredni", status: "ok", source: "ručně", target: "osobni", link: "", note: "", due: "", created_at: "2026-12-14T09:00:00.000Z", updated_at: "2026-12-14T09:00:00.000Z" });
+  assert.deepEqual(n, { title: "Zavolat", horizon: "dnes", size: "stredni", status: "ok", source: "ručně", target: "osobni", link: "", note: "", description: "", due: "", created_at: "2026-12-14T09:00:00.000Z", updated_at: "2026-12-14T09:00:00.000Z" });
   const m = L.newTask({ title: "A", horizon: "tyden", size: "rychly", link: "http://x", due: "2026-12-20", target: "jpd" }, NOW);
   assert.equal(m.horizon, "tyden");
   assert.equal(m.size, "rychly");
@@ -157,6 +159,24 @@ test("newTask – výchozí hodnoty a validace", () => {
   assert.equal(m.due, "2026-12-20");
   assert.equal(m.target, "jpd");
   assert.equal(L.newTask({ title: "B", horizon: "zitra", due: "pátek" }, NOW).horizon, "dnes");
+  assert.equal(L.newTask({ title: "C", description: "1. krok\n  detail\n\n" }, NOW).description, "1. krok\n  detail");
   assert.equal(L.newTask({ title: "   " }, NOW), null);
   assert.equal(L.newTask(null, NOW), null);
+});
+
+test("stepsPrompt – obsahuje název, popis a pravidla", () => {
+  const p = L.stepsPrompt("  Nasadit server ", "ssh na stroj, pak `make deploy`\n");
+  assert.match(p, /číslovaných kroků/);
+  assert.match(p, /Nic nepřidávej/);
+  assert.match(p, /Název úkolu: Nasadit server\n/);
+  assert.match(p, /<<<\nssh na stroj, pak `make deploy`\n>>>$/);
+  assert.match(L.stepsPrompt(null, undefined), /Název úkolu: \nPopis:\n<<<\n\n>>>/);
+});
+
+test("cleanSteps – odstraní ``` a okraje", () => {
+  assert.equal(L.cleanSteps("  1. A\n2. B  \n"), "1. A\n2. B");
+  assert.equal(L.cleanSteps("```text\n1. A\n2. B\n```"), "1. A\n2. B");
+  assert.equal(L.cleanSteps("```\n1. A\n```"), "1. A");
+  assert.equal(L.cleanSteps("1. A\r\n2. B"), "1. A\n2. B");
+  assert.equal(L.cleanSteps(null), "");
 });

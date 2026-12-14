@@ -37,7 +37,8 @@ Bez stínů, bez zaoblení, bez gradientů. Plochy jsou ploché barevné bloky.
    - Čtyři sloupce: Tento týden · Sprint (Linear, jen čtení) · Review fronta (čeká > 7 dní = růžově) · Rutiny + Příští sprint.
 4. **Mobil** (`design/Mobil.dc.html`) – Dnes na 390 px, pole pro zachycení dole. Mockup je v tmavém režimu; od v1.2 se používá světlé provedení.
 5. **Vše** (bez mockupu, doplněno ve v1.1) – všechny otevřené úkoly v sekcích podle horizontu (Hned → Dlouhodobě, s počty), řádky stejné jako v ostatních seznamech. Hotové a zrušené ne.
-6. **Rychlé zachycení** (`design/Zachyceni.dc.html`) – malé okno: textarea, návrh od Claude (štítky), Upravit / Uložit (Enter). Esc zavře.
+6. **Popis úkolu** (bez mockupu, v1.3) – klik na název úkolu (v K potvrzení tlačítko Popis nebo `E`) rozbalí pod řádkem detail: popis jako text se zachovanými řádky, Upravit (víceřádkové pole, Ctrl+Enter uloží, Esc zruší), „Udělat z toho kroky“ (Claude přepíše na číslované kroky; návrh se ukáže v rámečku mint a uloží se až po „Použít“). Odkaz na zdroj je v metadatech jako „odkaz“, úkol s popisem má štítek „popis“.
+7. **Rychlé zachycení** (`design/Zachyceni.dc.html`) – malé okno: textarea, návrh od Claude (štítky), Upravit / Uložit (Enter). Esc zavře.
 
 ## Klávesy
 | Kde | Klávesa | Akce |
@@ -49,4 +50,6 @@ Bez stínů, bez zaoblení, bez gradientů. Plochy jsou ploché barevné bloky.
 | K potvrzení | `1`–`6` | horizont hned…dlouhodobě |
 | K potvrzení | `Q` | přepnout „rychlý“ |
 | K potvrzení | `L` / `X` | → Linear / zahodit |
+| K potvrzení | `E` | popis aktivní karty |
+| popis | `Ctrl+Enter` / `Esc` | uložit / zrušit úpravu (Esc mimo pole zavře detail) |
 | K potvrzení | `A` | potvrdit vše |
