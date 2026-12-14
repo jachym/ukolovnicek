@@ -23,6 +23,10 @@ Nová pole jen jako volitelná. Existující data musí dál fungovat.
 - Funguje od 360 px šířky, ve světlém i tmavém režimu (`prefers-color-scheme` + `data-theme` na `<html>`).
 - Ovládací prvky ≥ 44 px, viditelný focus, kontrast textu ≥ 4.5:1.
 
+## Prostředí
+- Node.js 22 (LTS). V `package.json` uveď `"engines": {"node": ">=22"}`, CI běží na Node 22.
+- Žádné další runtime závislosti aplikace; dev závislosti jen pro testy (Playwright, statický server).
+
 ## Testy (povinné před každým PR)
 - Jednotkové: `node --test tests/unit` – každá funkce v `logic.js`.
 - E2E: `npx playwright test` – otevírá `app/index.html` přes lokální statický server, `claude.use("db")` nahrazuje mock z `tests/e2e/mock-claude.js` (in-memory, s `onSnapshot`).
