@@ -34,13 +34,14 @@ Bez stínů, bez zaoblení, bez gradientů. Plochy jsou ploché barevné bloky.
    - Tmavá hlavička, průběh sprintu (pruh).
    - Čtyři sloupce: Tento týden · Sprint (Linear, jen čtení) · Review fronta (čeká > 7 dní = růžově) · Rutiny + Příští sprint.
 4. **Mobil** (`design/Mobil.dc.html`) – Dnes na 390 px, tmavý režim, pole pro zachycení dole.
-5. **Rychlé zachycení** (`design/Zachyceni.dc.html`) – malé okno: textarea, návrh od Claude (štítky), Upravit / Uložit (Enter). Esc zavře.
+5. **Vše** (bez mockupu, doplněno ve v1.1) – všechny otevřené úkoly v sekcích podle horizontu (Hned → Dlouhodobě, s počty), řádky stejné jako v ostatních seznamech. Hotové a zrušené ne.
+6. **Rychlé zachycení** (`design/Zachyceni.dc.html`) – malé okno: textarea, návrh od Claude (štítky), Upravit / Uložit (Enter). Esc zavře.
 
 ## Klávesy
 | Kde | Klávesa | Akce |
 |---|---|---|
 | všude | `N` | fokus do „Nový úkol“ |
-| všude | `G` pak `D/P/T/S` | přepnout pohled |
+| všude | `G` pak `D/P/T/S/V` | přepnout pohled (V = Vše) |
 | K potvrzení | `J`/`K` | další/předchozí |
 | K potvrzení | `Enter` | OK |
 | K potvrzení | `1`–`6` | horizont hned…dlouhodobě |
