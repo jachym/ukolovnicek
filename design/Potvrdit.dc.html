@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>K potvrzení – třídění</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2f7a58}a:hover{color:#1d3b2f}
+</style>
+</helmet>
+<div style="width:1280px;height:860px;box-sizing:border-box;background:#fff;color:#111;font-family:'Schibsted Grotesk',system-ui,sans-serif;display:flex;flex-direction:column">
+<header style="background:#fbdde6;color:#8a3550;padding:24px 40px;display:flex;justify-content:space-between;align-items:flex-end">
+<div>
+<p style="margin:0 0 4px;font-weight:600"><a href="Main.dc.html" style="color:#8a3550">← Dnes</a></p>
+<h1 style="margin:0;font-size:44px;line-height:1.05;font-weight:800">3 úkoly k potvrzení</h1>
+<p style="margin:6px 0 0;font-weight:600">Claude je navrhl při synchronizaci v 8:15. Stačí potvrdit nebo opravit.</p>
+</div>
+<button type="button" style="height:48px;padding:0 20px;border:0;background:#8a3550;color:#fff;font:inherit;font-weight:600">Potvrdit vše (A)</button>
+</header>
+<div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;padding:28px 40px">
+<main style="display:flex;flex-direction:column;gap:16px">
+<article style="border:2px solid #1d3b2f;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;gap:16px">
+<h2 style="margin:0;font-size:20px;font-weight:800">Odpovědět na dotaz k plánu vydání SDK a dokumentace</h2>
+<span style="font-size:13px;color:#5a5a5a;white-space:nowrap">Slack · před 12 dny</span>
+</div>
+<p style="margin:0;font-size:15px;color:#5a5a5a">„…kdy proběhnou další kroky? Teď to působí napůl vydané.“ Ve vlákně jsi neodpověděl.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<span style="font-size:13px;color:#5a5a5a">Návrh:</span>
+<span style="background:#a8e0c5;color:#1d3b2f;font-weight:600;font-size:14px;padding:4px 10px">dnes</span>
+<span style="background:#a8e0c5;color:#1d3b2f;font-weight:600;font-size:14px;padding:4px 10px">rychlý</span>
+<span style="background:#eef8f3;font-size:14px;padding:4px 10px">osobní</span>
+</div>
+<div style="display:flex;gap:8px">
+<button type="button" style="height:44px;padding:0 18px;border:0;background:#a8e0c5;color:#1d3b2f;font:inherit;font-weight:600">OK (Enter)</button>
+<label for="h1" style="position:absolute;left:-9999px">Horizont</label>
+<select id="h1" style="height:44px;padding:0 10px;font:inherit;border:1px solid #ccc;background:#fff"><option>Dnes</option><option>Tento týden</option><option>Sprint</option></select>
+<button type="button" style="height:44px;padding:0 14px;border:0;background:#eef8f3;font:inherit;font-weight:600">→ Linear (L)</button>
+<button type="button" style="height:44px;padding:0 14px;border:0;background:#eef8f3;font:inherit;font-weight:600">→ JPD (J)</button>
+<button type="button" style="height:44px;padding:0 14px;border:0;background:#eef8f3;font:inherit;font-weight:600">Zahodit (X)</button>
+</div>
+</article>
+<article style="border:1px solid #e2ece7;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;gap:16px">
+<h2 style="margin:0;font-size:18px;font-weight:800">Navrhnout strukturu stránek týmu ve znalostní bázi</h2>
+<span style="font-size:13px;color:#5a5a5a;white-space:nowrap">porada 30. 11.</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<span style="font-size:13px;color:#5a5a5a">Návrh:</span>
+<span style="background:#eef8f3;font-size:14px;padding:4px 10px">tento týden</span>
+<span style="background:#eef8f3;font-size:14px;padding:4px 10px">střední</span>
+<span style="background:#fbdde6;color:#8a3550;font-size:14px;padding:4px 10px">ještě platí?</span>
+</div>
+</article>
+<article style="border:1px solid #e2ece7;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;gap:16px">
+<h2 style="margin:0;font-size:18px;font-weight:800">Domluvit navazující schůzku ke struktuře</h2>
+<span style="font-size:13px;color:#5a5a5a;white-space:nowrap">porada 30. 11.</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<span style="font-size:13px;color:#5a5a5a">Návrh:</span>
+<span style="background:#eef8f3;font-size:14px;padding:4px 10px">tento týden</span>
+<span style="background:#a8e0c5;color:#1d3b2f;font-weight:600;font-size:14px;padding:4px 10px">rychlý</span>
+</div>
+</article>
+</main>
+<aside style="display:flex;flex-direction:column;gap:20px">
+<section style="background:#eef8f3;padding:18px">
+<h2 style="margin:0 0 10px;font-size:16px;font-weight:800">Klávesy</h2>
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 10px;font-size:14px">
+<b>J / K</b><span>další / předchozí</span>
+<b>Enter</b><span>potvrdit návrh</span>
+<b>1 – 6</b><span>hned … dlouhodobě</span>
+<b>Q</b><span>přepnout rychlý</span>
+<b>L</b><span>poslat do Linearu</span>
+<b>X</b><span>zahodit</span>
+</div>
+</section>
+<section>
+<h2 style="margin:0 0 8px;font-size:16px;font-weight:800">Odkud přišly</h2>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:14px">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:110px">Porady</span><span style="height:12px;width:120px;background:#a8e0c5"></span><b>2</b></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:110px">Slack</span><span style="height:12px;width:60px;background:#a8e0c5"></span><b>1</b></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:110px">Google Chat</span><span style="height:12px;width:2px;background:#a8e0c5"></span><b>0</b></div>
+</div>
+</section>
+<p style="margin:0;font-size:13px;color:#5a5a5a">Nepotvrzené úkoly zůstanou v seznamu růžově označené, nic se neztratí.</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

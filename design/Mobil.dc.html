@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Dnes – mobil, tmavý režim</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b5ecd2}a:hover{color:#eef3f0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1d3b2f;color:#eef3f0;font-family:'Schibsted Grotesk',system-ui,sans-serif;display:flex;flex-direction:column">
+<header style="background:#d6f1e4;color:#1d3b2f;padding:20px 18px 16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<h1 style="margin:0;font-size:32px;line-height:1.05;font-weight:800">Dnes</h1>
+<span style="font-weight:600;font-size:14px">po 14. 12.</span>
+</div>
+<div style="display:flex;gap:18px;font-weight:600;font-size:14px">
+<div><div style="font-size:26px;font-weight:800;line-height:1">4</div>dnes</div>
+<div><div style="font-size:26px;font-weight:800;line-height:1">3</div>rychlé</div>
+<a href="Potvrdit.dc.html" style="background:#fbdde6;color:#8a3550;padding:4px 10px;text-decoration:none"><div style="font-size:26px;font-weight:800;line-height:1">3</div>k potvrzení</a>
+</div>
+</header>
+<main style="flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0 0 4px;font-size:16px;font-weight:800;color:#b5ecd2">Rychlé</h2>
+<div style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid #2c5244">
+<input type="checkbox" aria-label="Hotovo" style="width:22px;height:22px;accent-color:#a8e0c5">
+<div><div style="font-weight:600">Odpovědět, dokdy pošlu review</div><div style="font-size:13px;color:#a9b8b0">Google Chat · hned</div></div>
+</div>
+<div style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid #2c5244">
+<input type="checkbox" aria-label="Hotovo" style="width:22px;height:22px;accent-color:#a8e0c5">
+<div><div style="font-weight:600">Vyřešit kolizi v kalendáři</div><div style="font-size:13px;color:#a9b8b0">kalendář · hned</div></div>
+</div>
+<div style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid #2c5244">
+<input type="checkbox" aria-label="Hotovo" style="width:22px;height:22px;accent-color:#a8e0c5">
+<div><div style="font-weight:600">Přečíst dvě stránky o šablonách</div><div style="font-size:13px;color:#a9b8b0">do 13:00 · 20 min</div></div>
+</div>
+<h2 style="margin:12px 0 4px;font-size:16px;font-weight:800;color:#b5ecd2">Dnes</h2>
+<div style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid #2c5244">
+<input type="checkbox" aria-label="Hotovo" style="width:22px;height:22px;accent-color:#a8e0c5">
+<div><div style="font-weight:600">Review dokumentace nového API</div><div style="font-size:13px;color:#a9b8b0">porada · Linear · střední</div></div>
+</div>
+<div style="margin-top:12px;background:#24463a;padding:12px 14px;font-size:14px">
+<b>Další porada 13:00</b> · Product sync
+</div>
+</main>
+<form style="display:flex;gap:8px;padding:12px 18px 24px;border-top:1px solid #2c5244">
+<label for="m" style="position:absolute;left:-9999px">Nový úkol</label>
+<input id="m" placeholder="Zachytit úkol…" style="flex:1;height:48px;padding:0 12px;border:2px solid #a8e0c5;background:#1d3b2f;color:#eef3f0;font:inherit;font-size:16px">
+<button type="button" aria-label="Přidat" style="width:48px;height:48px;border:0;background:#a8e0c5;color:#1d3b2f;font:inherit;font-size:24px;font-weight:800">+</button>
+</form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

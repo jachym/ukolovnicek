@@ -27,6 +27,9 @@ Mozkem systému je Claude: sbírá úkoly ze zdrojů, navrhuje jejich zařazení
 | [docs/02-kriteria.md](docs/02-kriteria.md) | Schválená kritéria řešení |
 | [docs/03-varianty.md](docs/03-varianty.md) | Zvažované varianty a proč vyhrála ta zvolená |
 | [docs/04-plan.md](docs/04-plan.md) | Architektura, datový model, fáze vývoje, rozhodnutí |
+| [docs/05-design.md](docs/05-design.md) | Schválený design: paleta, obrazovky, klávesy |
+| [CLAUDE.md](CLAUDE.md) | Pravidla pro agenty |
+| [tasks/](tasks/) | Zadání pro agentní kola |
 
 ## Stav
 

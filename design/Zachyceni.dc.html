@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Rychlé zachycení</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2f7a58}a:hover{color:#1d3b2f}
+</style>
+</helmet>
+<div style="width:560px;height:380px;box-sizing:border-box;background:#fff;color:#1d3b2f;font-family:'Schibsted Grotesk',system-ui,sans-serif;display:flex;flex-direction:column;border:2px solid #1d3b2f">
+<header style="background:#d6f1e4;padding:14px 20px;display:flex;justify-content:space-between;align-items:center">
+<h1 style="margin:0;font-size:20px;font-weight:800">Zachytit úkol</h1>
+<span style="font-size:13px;font-weight:600">Ctrl+Shift+Space · Esc zavře</span>
+</header>
+<div style="flex:1;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<label for="c" style="font-size:13px;color:#5a5a5a">Vlož zprávu z chatu nebo napiš úkol</label>
+<textarea id="c" style="height:92px;padding:10px 12px;border:2px solid #a8e0c5;font:inherit;font-size:15px;resize:none;color:#1d3b2f">Moc by mi pomohlo, kdybyste prošli stránky, které jsou v seznamu vyznačené červeně…</textarea>
+<div style="background:#eef8f3;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px">
+<span style="color:#5a5a5a">Claude navrhuje:</span>
+<b>Review 9 stránek dokumentace</b>
+<span style="background:#a8e0c5;padding:2px 8px;font-weight:600">tento týden</span>
+<span style="background:#fff;padding:2px 8px">střední</span>
+<span style="background:#fff;padding:2px 8px">Google Chat</span>
+</div>
+<div style="display:flex;gap:8px;justify-content:flex-end">
+<button type="button" style="height:44px;padding:0 16px;border:0;background:#eef8f3;color:#1d3b2f;font:inherit;font-weight:600">Upravit</button>
+<button type="button" style="height:44px;padding:0 20px;border:0;background:#1d3b2f;color:#fff;font:inherit;font-weight:600">Uložit (Enter)</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":560,"height":380}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
