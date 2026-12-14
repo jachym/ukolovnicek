@@ -1,0 +1,180 @@
+/* Úkolovníček – čisté funkce (bez DOM a bez claude.*).
+   V prohlížeči: globalThis.UkLogic, v Node: module.exports. */
+(function () {
+  "use strict";
+
+  const HORIZONS = [
+    { id: "hned", label: "Hned" },
+    { id: "dnes", label: "Dnes" },
+    { id: "tyden", label: "Tento týden" },
+    { id: "sprint", label: "Sprint" },
+    { id: "pristi", label: "Příští sprint" },
+    { id: "pozdeji", label: "Dlouhodobě" },
+  ];
+  const SIZES = [
+    { id: "rychly", label: "rychlý" },
+    { id: "stredni", label: "střední" },
+    { id: "velky", label: "velký" },
+  ];
+  const TARGETS = { linear: "Linear", osobni: "osobní", jpd: "JPD" };
+  const STATUSES = ["navrzeno", "ok", "hotovo", "zruseno"];
+  const VIEWS = [
+    { id: "dnes", label: "Dnes", key: "d" },
+    { id: "potvrdit", label: "K potvrzení", key: "p" },
+    { id: "tyden", label: "Týden", key: "t" },
+    { id: "sprint", label: "Sprint", key: "s" },
+    { id: "pozdeji", label: "Později", key: null },
+    { id: "hotovo", label: "Hotovo", key: null },
+  ];
+  const STALE_DAYS = 7;
+  const DAY = 86400000;
+
+  const HO = Object.fromEntries(HORIZONS.map((h, i) => [h.id, i]));
+  const SO = Object.fromEntries(SIZES.map((s, i) => [s.id, i]));
+  const HL = Object.fromEntries(HORIZONS.map((h) => [h.id, h.label]));
+  const SL = Object.fromEntries(SIZES.map((s) => [s.id, s.label]));
+
+  const str = (v) => (v == null ? "" : String(v));
+  const ms = (now) => (now instanceof Date ? now.getTime() : Number(now));
+
+  /** Doplní chybějící/neplatná pole starých dokumentů. Jen pro zobrazení, nezapisuje se. */
+  function normalize(t) {
+    const o = Object.assign({}, t);
+    o.title = str(o.title);
+    if (!(o.horizon in HO)) o.horizon = "pozdeji";
+    if (!(o.size in SO)) o.size = "stredni";
+    if (!STATUSES.includes(o.status)) o.status = "ok";
+    if (!(o.target in TARGETS)) o.target = "osobni";
+    for (const k of ["source", "link", "note", "due", "created_at", "updated_at"]) o[k] = str(o[k]);
+    return o;
+  }
+
+  const isOpen = (t) => t.status !== "hotovo" && t.status !== "zruseno";
+
+  const VIEW_FILTERS = {
+    dnes: (t) => isOpen(t) && (t.horizon === "hned" || t.horizon === "dnes"),
+    potvrdit: (t) => t.status === "navrzeno",
+    tyden: (t) => isOpen(t) && t.horizon === "tyden",
+    sprint: (t) => isOpen(t) && t.horizon === "sprint",
+    pozdeji: (t) => isOpen(t) && (t.horizon === "pristi" || t.horizon === "pozdeji"),
+    hotovo: (t) => t.status === "hotovo",
+  };
+
+  /** Úkoly pro pohled; neznámý pohled → []. Vstup se normalizuje. */
+  function filterView(tasks, view) {
+    const f = VIEW_FILTERS[view];
+    if (!f) return [];
+    return (tasks || []).map(normalize).filter(f);
+  }
+
+  /** Nová seřazená kopie: horizont → velikost → termín → vytvoření. Hotovo: nejnovější nahoře. */
+  function sortTasks(tasks, view) {
+    const a = (tasks || []).slice();
+    if (view === "hotovo") return a.sort((x, y) => str(y.updated_at).localeCompare(str(x.updated_at)));
+    return a.sort(
+      (x, y) =>
+        (HO[x.horizon] ?? 9) - (HO[y.horizon] ?? 9) ||
+        (SO[x.size] ?? 1) - (SO[y.size] ?? 1) ||
+        (str(x.due) || "9").localeCompare(str(y.due) || "9") ||
+        str(x.created_at).localeCompare(str(y.created_at))
+    );
+  }
+
+  /** Pohled Dnes: rychlé (hned nebo rychlý), zbytek dnes, a 3 úkoly z týdne na „až bude čas“. */
+  function groupToday(tasks) {
+    const list = sortTasks(filterView(tasks, "dnes"));
+    const isQuick = (t) => t.horizon === "hned" || t.size === "rychly";
+    return {
+      quick: list.filter(isQuick),
+      today: list.filter((t) => !isQuick(t)),
+      later: sortTasks(filterView(tasks, "tyden")).slice(0, 3),
+    };
+  }
+
+  /** Počty pro záložky a hlavičku. */
+  function counts(tasks) {
+    const c = {};
+    for (const v of VIEWS) c[v.id] = filterView(tasks, v.id).length;
+    c.rychle = filterView(tasks, "dnes").filter((t) => t.size === "rychly").length;
+    return c;
+  }
+
+  /** Nehotový úkol starší než 7 dní. */
+  function isStale(task, now) {
+    if (!task || !isOpen(normalize(task))) return false;
+    const c = Date.parse(task.created_at);
+    if (Number.isNaN(c)) return false;
+    return ms(now) - c > STALE_DAYS * DAY;
+  }
+
+  /** "2026-12-14" → "14. 12."; jinak "". */
+  function fmtDue(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(s));
+    if (!m) return "";
+    return Number(m[3]) + ". " + Number(m[2]) + ".";
+  }
+
+  /** Stáří: "dnes", "včera", "před N dny". */
+  function fmtAge(iso, now) {
+    const c = Date.parse(iso);
+    if (Number.isNaN(c)) return "";
+    const d = Math.floor((ms(now) - c) / DAY);
+    if (d <= 0) return "dnes";
+    if (d === 1) return "včera";
+    return "před " + d + " dny";
+  }
+
+  /** České skloňování: plural(3, "úkol", "úkoly", "úkolů") → "úkoly". */
+  function plural(n, one, few, many) {
+    if (n === 1) return one;
+    if (n >= 2 && n <= 4) return few;
+    return many;
+  }
+
+  /** Jen https:// odkazy, jinak "". */
+  function safeLink(url) {
+    const u = str(url).trim();
+    return /^https:\/\/[^\s]+$/i.test(u) ? u : "";
+  }
+
+  const isReview = (t) => /review/i.test(str(t && t.source));
+
+  /** Navržené úkoly podle zdroje, sestupně: [{source, n}]. */
+  function bySource(tasks) {
+    const m = new Map();
+    for (const t of filterView(tasks, "potvrdit")) {
+      const s = t.source || "jiné";
+      m.set(s, (m.get(s) || 0) + 1);
+    }
+    return [...m].map(([source, n]) => ({ source, n })).sort((a, b) => b.n - a.n || a.source.localeCompare(b.source));
+  }
+
+  /** Nový dokument úkolu podle datového modelu. Vrací null pro prázdný název. */
+  function newTask(input, now) {
+    const i = input || {};
+    const title = str(i.title).trim();
+    if (!title) return null;
+    const ts = new Date(ms(now)).toISOString();
+    return {
+      title,
+      horizon: i.horizon in HO ? i.horizon : "dnes",
+      size: i.size in SO ? i.size : "stredni",
+      status: STATUSES.includes(i.status) ? i.status : "ok",
+      source: str(i.source).trim() || "ručně",
+      target: i.target in TARGETS ? i.target : "osobni",
+      link: safeLink(i.link),
+      note: str(i.note).trim(),
+      due: fmtDue(i.due) ? str(i.due) : "",
+      created_at: ts,
+      updated_at: ts,
+    };
+  }
+
+  const UkLogic = {
+    HORIZONS, SIZES, TARGETS, STATUSES, VIEWS, STALE_DAYS, HL, SL,
+    normalize, filterView, sortTasks, groupToday, counts, isStale,
+    fmtDue, fmtAge, plural, safeLink, isReview, bySource, newTask,
+  };
+  globalThis.UkLogic = UkLogic;
+  if (typeof module !== "undefined" && module.exports) module.exports = UkLogic;
+})();
