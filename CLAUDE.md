@@ -20,7 +20,7 @@ Nová pole jen jako volitelná. Existující data musí dál fungovat.
 
 ## Design
 - Řiď se `docs/05-design.md`. Paleta, písmo a pohledy odtamtud; žádné jiné barvy.
-- Funguje od 360 px šířky, ve světlém i tmavém režimu (`prefers-color-scheme` + `data-theme` na `<html>`).
+- Funguje od 360 px šířky. Vždy světlý režim (bílé pozadí), i když systém nebo claude.ai (`data-theme` na `<html>`) chce tmavý – rozhodnutí v1.2.
 - Ovládací prvky ≥ 44 px, viditelný focus, kontrast textu ≥ 4.5:1.
 
 ## Prostředí
@@ -39,3 +39,18 @@ Nová pole jen jako volitelná. Existující data musí dál fungovat.
 
 ## Deploy
 - Deploy dělá Claude s přístupem k artefaktům (publikace `app/*` do artefaktu „Úkolovníček“). Agent v repozitáři jen připraví merge do `main` a tag `vX.Y`.
+- Aplikace v artefaktu je **kopie** souborů `app/`. Reload stránky novou verzi nenačte, dokud není publikovaná.
+- Každá změna v `app/` zvýší `VERSION` v `app/index.html` (patch `vX.Y.Z` pro opravy, minor `vX.Y` pro novou funkci).
+
+### Povinné zakončení každého PR, který mění `app/`
+Po merge do `main` vypiš uživateli přesně tento blok (vyplněný), aby ho mohl vložit do Claude:
+
+```
+nasaď vX.Y
+- commit: <krátký hash merge commitu>
+- změny: <1–3 odrážky, co uvidím v aplikaci>
+- datový model: beze změny | nové volitelné pole <název>
+- testy: npm test zelené (<počet> unit, <počet> e2e)
+```
+
+Pokud se mění datový model nebo je potřeba migrace dat, napiš to do bloku na samostatný řádek `MIGRACE: …` a nic nenasazuj, dokud to uživatel nepotvrdí.
