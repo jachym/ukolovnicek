@@ -25,6 +25,7 @@
     { id: "sprint", label: "Sprint", key: "s" },
     { id: "pozdeji", label: "Později", key: null },
     { id: "hotovo", label: "Hotovo", key: null },
+    { id: "vse", label: "Vše", key: "v" },
   ];
   const STALE_DAYS = 7;
   const DAY = 86400000;
@@ -58,6 +59,7 @@
     sprint: (t) => isOpen(t) && t.horizon === "sprint",
     pozdeji: (t) => isOpen(t) && (t.horizon === "pristi" || t.horizon === "pozdeji"),
     hotovo: (t) => t.status === "hotovo",
+    vse: isOpen,
   };
 
   /** Úkoly pro pohled; neznámý pohled → []. Vstup se normalizuje. */
@@ -89,6 +91,12 @@
       today: list.filter((t) => !isQuick(t)),
       later: sortTasks(filterView(tasks, "tyden")).slice(0, 3),
     };
+  }
+
+  /** Přehled všech otevřených úkolů po horizontech: [{id, label, tasks}], prázdné horizonty vynechá. */
+  function groupByHorizon(tasks) {
+    const list = sortTasks(filterView(tasks, "vse"));
+    return HORIZONS.map((h) => ({ id: h.id, label: h.label, tasks: list.filter((t) => t.horizon === h.id) })).filter((g) => g.tasks.length);
   }
 
   /** Počty pro záložky a hlavičku. */
@@ -172,7 +180,7 @@
 
   const UkLogic = {
     HORIZONS, SIZES, TARGETS, STATUSES, VIEWS, STALE_DAYS, HL, SL,
-    normalize, filterView, sortTasks, groupToday, counts, isStale,
+    normalize, filterView, sortTasks, groupToday, groupByHorizon, counts, isStale,
     fmtDue, fmtAge, plural, safeLink, isReview, bySource, newTask,
   };
   globalThis.UkLogic = UkLogic;

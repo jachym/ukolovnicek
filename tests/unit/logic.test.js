@@ -23,7 +23,7 @@ const SAMPLE = [
 test("export do globalThis i module.exports", () => {
   assert.equal(globalThis.UkLogic, L);
   assert.equal(L.HORIZONS.length, 6);
-  assert.deepEqual(L.VIEWS.map((v) => v.id), ["dnes", "potvrdit", "tyden", "sprint", "pozdeji", "hotovo"]);
+  assert.deepEqual(L.VIEWS.map((v) => v.id), ["dnes", "potvrdit", "tyden", "sprint", "pozdeji", "hotovo", "vse"]);
 });
 
 test("normalize doplní chybějící pole starých dat", () => {
@@ -45,6 +45,7 @@ test("filterView – každý pohled", () => {
   assert.deepEqual(ids(L.filterView(SAMPLE, "sprint")), ["e"]);
   assert.deepEqual(ids(L.filterView(SAMPLE, "pozdeji")), ["f", "g"]);
   assert.deepEqual(ids(L.filterView(SAMPLE, "hotovo")), ["h"]);
+  assert.deepEqual(ids(L.filterView(SAMPLE, "vse")), ["a", "b", "c", "d", "e", "f", "g", "j"]);
   assert.deepEqual(L.filterView(SAMPLE, "nic"), []);
   assert.deepEqual(L.filterView(null, "dnes"), []);
 });
@@ -84,8 +85,18 @@ test("groupToday – rychlé, dnes, až bude čas", () => {
   assert.deepEqual(L.groupToday([]), { quick: [], today: [], later: [] });
 });
 
+test("groupByHorizon – otevřené úkoly po horizontech", () => {
+  const g = L.groupByHorizon(SAMPLE);
+  assert.deepEqual(g.map((x) => x.id), ["hned", "dnes", "tyden", "sprint", "pristi", "pozdeji"]);
+  assert.deepEqual(ids(g[1].tasks), ["b", "c"]);
+  assert.deepEqual(ids(g[2].tasks), ["d", "j"]);
+  assert.equal(g[0].label, "Hned");
+  assert.deepEqual(L.groupByHorizon([t({ id: "z", horizon: "sprint" }), t({ id: "y", status: "hotovo" })]).map((x) => x.id), ["sprint"]);
+  assert.deepEqual(L.groupByHorizon([]), []);
+});
+
 test("counts", () => {
-  assert.deepEqual(L.counts(SAMPLE), { dnes: 3, potvrdit: 1, tyden: 2, sprint: 1, pozdeji: 2, hotovo: 1, rychle: 1 });
+  assert.deepEqual(L.counts(SAMPLE), { dnes: 3, potvrdit: 1, tyden: 2, sprint: 1, pozdeji: 2, hotovo: 1, vse: 8, rychle: 1 });
   assert.equal(L.counts([]).dnes, 0);
 });
 

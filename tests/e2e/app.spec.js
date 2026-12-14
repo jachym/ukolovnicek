@@ -144,6 +144,25 @@ test("klávesy G + D/P/T/S přepínají pohledy", async ({ page }) => {
   await expect(page).toHaveURL(/#dnes$/);
 });
 
+test("Vše: přehled otevřených úkolů po horizontech", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("g"); await page.keyboard.press("v");
+  await expect(tab(page, /Vše/)).toHaveAttribute("aria-current", "page");
+  await expect(tab(page, /Vše/)).toContainText("12");
+  const heads = page.locator("#content h2");
+  await expect(heads).toHaveText(["Hned · 1", "Dnes · 3", "Tento týden · 6", "Sprint · 1", "Dlouhodobě · 1"]);
+  await expect(row(page, "Objednat nové klávesnice")).toHaveCount(0);
+  await expect(row(page, "Zrušený úkol")).toHaveCount(0);
+  await row(page, "Připravit ukázku pro sprint review").getByLabel("Horizont").selectOption("dnes");
+  await expect(heads).toHaveText(["Hned · 1", "Dnes · 4", "Tento týden · 6", "Dlouhodobě · 1"]);
+  await page.screenshot({ path: path.join(SHOTS, "desktop-vse.png"), fullPage: true });
+});
+
+test("Vše: prázdná databáze", async ({ page }) => {
+  await open(page, { seed: [], hash: "#vse" });
+  await expect(page.locator("#content")).toContainText("Žádné otevřené úkoly.");
+});
+
 test("stávající data bez nových polí se zobrazí", async ({ page }) => {
   await open(page, { seed: [{ id: "old", title: "Úkol ze staré verze", horizon: "dnes", size: "rychly", status: "ok" }, { id: "older", title: "Úkol úplně bez polí" }] });
   await expect(row(page, "Úkol ze staré verze")).toBeVisible();

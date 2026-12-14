@@ -170,7 +170,7 @@ footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute);padding
 
 <script src="logic.js"></script>
 <script>{
-const VERSION="v1.0";
+const VERSION="v1.1";
 const L=globalThis.UkLogic;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -268,6 +268,9 @@ function render(){
   active=at>=0?at:Math.max(0,Math.min(active,list.length-1));
   activeId=list[active]?.id??null;
   html=renderPotvrdit(list,now);aside=sidePotvrdit();
+ }else if(view=="vse"){
+  const g=L.groupByHorizon(tasks);
+  html=g.length?g.map(x=>`<section><h2>${esc(x.label)} · ${x.tasks.length}</h2><ul>${x.tasks.map(row).join("")}</ul></section>`).join(""):`<p class="msg">Žádné otevřené úkoly.</p>`;
  }else{
   const list=L.sortTasks(L.filterView(tasks,view),view);
   html=list.length?`<section><h2>${esc(L.VIEWS.find(v=>v.id==view).label)}</h2><ul>${list.map(row).join("")}</ul></section>`:`<p class="msg">Tady je prázdno.</p>`;
