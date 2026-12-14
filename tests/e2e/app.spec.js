@@ -408,3 +408,114 @@ test.describe("hledání", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 });
+
+test.describe("čísla a zdroj", () => {
+  const SEED_N = [
+    task("a1", { title: "Starší bez čísla", horizon: "dnes", created_at: ago(5) }),
+    task("a2", { title: "Mladší bez čísla", horizon: "dnes", created_at: ago(2) }),
+    task("a3", { title: "Už očíslovaný", horizon: "dnes", num: 7, source: "slack", link: "https://example.com/slack/1" }),
+    task("a4", { title: "Odkaz bez zdroje", horizon: "tyden", num: 30, source: "", link: "https://example.com/x" }),
+  ];
+
+  test("staré úkoly dostanou čísla podle stáří, existující zůstanou", async ({ page }) => {
+    await open(page, { seed: SEED_N });
+    await expect(row(page, "Starší bez čísla").locator(".num")).toHaveText("#31");
+    await expect(row(page, "Mladší bez čísla").locator(".num")).toHaveText("#32");
+    await expect(row(page, "Už očíslovaný").locator(".num")).toHaveText("#7");
+    await expect.poll(async () => (await dump(page))["tasks/a2"].num).toBe(32);
+    const d = await dump(page);
+    expect(d["tasks/a1"]).toMatchObject({ num: 31, updated_at: ago(1) });
+    expect(d["tasks/a3"].num).toBe(7);
+  });
+
+  test("nový úkol dostane další číslo a zdroj ručně", async ({ page }) => {
+    await open(page, { seed: SEED_N });
+    await expect(row(page, "Mladší bez čísla").locator(".num")).toHaveText("#32");
+    await page.getByLabel("Nový úkol").fill("Čerstvý úkol");
+    await page.keyboard.press("Enter");
+    await expect(row(page, "Čerstvý úkol").locator(".num")).toHaveText("#33");
+    await expect(row(page, "Čerstvý úkol").locator(".meta")).toContainText("ručně");
+    const saved = Object.values(await dump(page)).find((t) => t.title === "Čerstvý úkol");
+    expect(saved).toMatchObject({ num: 33, source: "ručně" });
+  });
+
+  test("zdroj s odkazem v řádku: „Slack ↗“", async ({ page }) => {
+    await open(page, { seed: SEED_N });
+    const a = row(page, "Už očíslovaný").getByRole("link", { name: "Slack ↗" });
+    await expect(a).toHaveAttribute("href", "https://example.com/slack/1");
+    await tab(page, /Týden/).click();
+    await expect(row(page, "Odkaz bez zdroje").getByRole("link", { name: "odkaz ↗" })).toBeVisible();
+  });
+
+  test("detail: změna zdroje a odkazu se uloží, ne-https se odmítne", async ({ page }) => {
+    await open(page, { seed: SEED_N });
+    const r = row(page, "Starší bez čísla");
+    await r.getByRole("button", { name: "Starší bez čísla", exact: true }).click();
+    await expect(r.locator(".srcrow .num")).toHaveText("#31");
+    await r.getByLabel("Zdroj").selectOption("linear");
+    await expect.poll(async () => (await dump(page))["tasks/a1"].source).toBe("linear");
+    const link = r.getByLabel("Odkaz");
+    await link.fill("javascript:alert(1)");
+    await link.press("Enter");
+    await expect(r.getByRole("alert")).toHaveText("Odkaz musí začínat https://");
+    await expect(link).toHaveValue("javascript:alert(1)");
+    expect((await dump(page))["tasks/a1"].link).toBe("");
+    await link.fill("http://example.com");
+    await link.press("Enter");
+    await expect(r.getByRole("alert")).toBeVisible();
+    await link.fill("https://example.com/linear/ABC-1");
+    await link.press("Enter");
+    await expect(r.getByRole("alert")).toHaveCount(0);
+    await expect.poll(async () => (await dump(page))["tasks/a1"].link).toBe("https://example.com/linear/ABC-1");
+    await expect(r.getByRole("link", { name: "Linear ↗" })).toHaveAttribute("href", "https://example.com/linear/ABC-1");
+    await expect(link).toBeFocused();
+    await link.fill("");
+    await link.blur();
+    await expect.poll(async () => (await dump(page))["tasks/a1"].link).toBe("");
+  });
+
+  test("neznámý zdroj se v nabídce zachová", async ({ page }) => {
+    await open(page, { hash: "#tyden" });
+    const r = row(page, "Úprava exportu do CSV");
+    await r.getByRole("button", { name: "Úprava exportu do CSV", exact: true }).click();
+    await expect(r.getByLabel("Zdroj")).toHaveValue("linear review");
+  });
+
+  test("hledání #N najde právě ten úkol", async ({ page }) => {
+    await open(page, { seed: SEED_N });
+    await expect(row(page, "Mladší bez čísla").locator(".num")).toHaveText("#32");
+    await page.getByRole("searchbox", { name: "Hledat úkoly" }).fill("#7");
+    await expect(page.locator("li.row")).toHaveCount(1);
+    await expect(row(page, "Už očíslovaný")).toBeVisible();
+    await page.getByRole("searchbox", { name: "Hledat úkoly" }).fill("#3");
+    await expect(page.getByText("Nic nenalezeno pro „#3“.")).toBeVisible();
+  });
+
+  test("Kopírovat #N vloží číslo a název", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await open(page, { seed: SEED_N });
+    const r = row(page, "Už očíslovaný");
+    await r.getByRole("button", { name: "Už očíslovaný", exact: true }).click();
+    await r.getByRole("button", { name: "Kopírovat #7" }).click();
+    await expect(r.getByRole("button", { name: "Zkopírováno" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("#7 Už očíslovaný");
+  });
+
+  test("K potvrzení: karta ukáže číslo", async ({ page }) => {
+    await open(page, { hash: "#potvrdit" });
+    await expect(page.locator("article.card.on .src")).toContainText(/#\d+ · Slack · před 12 dny/);
+  });
+
+  test("screenshot detailu a 360 px", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await open(page);
+    const r = row(page, "Obnovit certifikát");
+    await tab(page, /Týden/).click();
+    await r.getByRole("button", { name: /Obnovit certifikát/ }).first().click();
+    await expect(r.locator(".srcrow")).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: path.join(SHOTS, "desktop-detail-zdroj.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+});

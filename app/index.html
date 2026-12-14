@@ -66,6 +66,12 @@ ul{list-style:none;margin:0;padding:0}
 .ti a{color:inherit;text-decoration-color:var(--link)}
 .meta{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:13px;color:var(--mute);margin-top:2px}
 .meta span+span::before{content:"·";margin-right:8px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.srcrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.srcrow label{display:flex;gap:6px;align-items:center;font-weight:600}
+.srcrow input{min-height:44px;padding:0 10px;border:1px solid var(--rule);background:var(--bg);width:min(340px,100%);font-size:16px}
+.srcrow input:focus{border-color:var(--ink)}
+.srcrow .lk{flex:1 1 260px}.srcrow .lk input{flex:1;width:auto;min-width:0}
 .note{font-size:14px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
 .act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 .act select.hot{background:var(--mint);color:var(--onmint);border-color:var(--mint);font-weight:600}
@@ -189,7 +195,7 @@ footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute);padding
 
 <script src="logic.js"></script>
 <script>{
-const VERSION="v1.4";
+const VERSION="v1.5";
 const L=globalThis.UkLogic;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -197,7 +203,9 @@ const TL={linear:"→ Linear",osobni:"osobní",jpd:"→ JPD"};
 const VIEW_IDS=L.VIEWS.map(v=>v.id);
 
 let query="",tasks=[],db=null,sampler=null,ready=false,active=0,activeId=null,gWait=0,dirty=false;
-const DET0={id:null,edit:false,draft:"",prop:null,busy:false,err:""};
+const DET0={id:null,edit:false,draft:"",prop:null,busy:false,err:"",link:null,copied:false};
+const canCopy=!!(navigator.clipboard&&navigator.clipboard.writeText);
+let migrated=false;
 let det={...DET0};
 let view=(location.hash||"").slice(1);
 if(!VIEW_IDS.includes(view)){try{view=localStorage.getItem("uk.view")||""}catch{} }
@@ -208,11 +216,24 @@ $("date").textContent=new Date().toLocaleDateString("cs-CZ",{weekday:"long",day:
 $("h").innerHTML=L.HORIZONS.map(h=>`<option value="${h.id}"${h.id=="dnes"?" selected":""}>${esc(h.label)}</option>`).join("");
 $("s").innerHTML=L.SIZES.map(s=>`<option value="${s.id}"${s.id=="stredni"?" selected":""}>${esc(s.label)}</option>`).join("");
 
-const srcLink=t=>{const u=L.safeLink(t.link);return u?`<span><a href="${esc(u)}" target="_blank" rel="noopener">odkaz</a></span>`:""};
+const srcLink=t=>{const u=L.safeLink(t.link),lb=L.sourceLabel(t.source);
+ if(u)return `<span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(lb||"odkaz")} ↗</a></span>`;
+ return lb?`<span>${esc(lb)}</span>`:""};
+const numSpan=t=>t.num?`<span class="num">${esc(L.fmtNum(t))}</span>`:"";
+function srcRow(t){
+ const id=esc(t.id),cur=t.source,opts=L.SOURCES.slice();
+ if(cur&&!opts.some(o=>o.id==cur))opts.push({id:cur,label:cur});
+ if(!cur)opts.unshift({id:"",label:"—"});
+ const link=det.link??t.link;
+ return `<div class="srcrow">${numSpan(t)}
+ <label for="src-${id}">Zdroj <select id="src-${id}" data-f="src">${opts.map(o=>`<option value="${esc(o.id)}"${o.id==cur?" selected":""}>${esc(o.label)}</option>`).join("")}</select></label>
+ <label class="lk" for="lk-${id}">Odkaz <input id="lk-${id}" type="url" data-f="link" inputmode="url" placeholder="https://…" value="${esc(link)}"></label>
+ ${canCopy&&t.num?`<button data-a="copy">${det.copied?"Zkopírováno":"Kopírovat "+esc(L.fmtNum(t))}</button>`:""}</div>`;
+}
 const tBtn=t=>`<button class="tt" data-a="det" aria-expanded="${det.id==t.id}">${esc(t.title)}</button>`;
 
 function detail(t){
- const d=det,id=esc(t.id),out=[];
+ const d=det,id=esc(t.id),out=[srcRow(t)];
  const text=d.edit?d.draft:t.description;
  const steps=sampler&&text.trim()?`<button data-a="steps"${d.busy?" disabled":""}>${d.busy?"Claude píše kroky…":"Udělat z toho kroky"}</button>`:"";
  if(d.edit){
@@ -232,8 +253,8 @@ const pl=(n,a,b,c)=>n+" "+L.plural(n,a,b,c);
 function row(t,q){
  const ft=L.fold(t.title),sn=q&&L.fold(q).split(/\s+/).some(w=>w&&!ft.includes(w))?L.snippet([t.description,t.note].join(" "),q):"";
  const pend=t.status=="navrzeno",done=t.status=="hotovo";
- const meta=[t.size=="rychly"?`<span class="chip m">rychlý</span>`:`<span>${esc(L.SL[t.size])}</span>`,
-  t.source?`<span>${esc(t.source)}</span>`:"",t.target!="osobni"?`<span>${esc(TL[t.target])}</span>`:"",
+ const meta=[numSpan(t),t.size=="rychly"?`<span class="chip m">rychlý</span>`:`<span>${esc(L.SL[t.size])}</span>`,
+  t.target!="osobni"?`<span>${esc(TL[t.target])}</span>`:"",
   t.due?`<span>do ${esc(L.fmtDue(t.due))}</span>`:"",srcLink(t),t.description?`<span class="chip">popis</span>`:"",pend?`<span>čeká na potvrzení</span>`:""].join("");
  return `<li class="row${pend?" pend":""}${done?" done":""}" data-id="${esc(t.id)}">
  <label class="chk"><input type="checkbox" data-a="done" aria-label="Hotovo: ${esc(t.title)}"${done?" checked":""}></label>
@@ -248,7 +269,7 @@ function card(t,i,now){
   `<span class="chip">${esc(TL[t.target])}</span>`,
   t.description?`<span class="chip">popis</span>`:"",
   L.isStale(t,now)?`<span class="chip p">ještě platí?</span>`:""].join("");
- const src=[t.source,L.fmtAge(t.created_at,now)].filter(Boolean).join(" · ");
+ const src=[L.fmtNum(t),L.sourceLabel(t.source),L.fmtAge(t.created_at,now)].filter(Boolean).join(" · ");
  const u=L.safeLink(t.link);
  return `<article class="card${on?" on":""}" data-id="${esc(t.id)}" data-i="${i}" tabindex="0"${on?' aria-current="true"':""}>
  <div class="ch"><h3>${esc(t.title)}</h3><span class="src">${esc(src)}</span></div>
@@ -366,6 +387,20 @@ function focusTitle(id){const h=document.querySelector(`[data-id="${CSS.escape(i
 function openDet(t){det={...DET0,id:t.id,edit:!t.description,draft:t.description};render();focusDet(det.edit?"textarea":"button")}
 function closeDet(){const id=det.id;det={...DET0};render();if(id)focusTitle(id)}
 
+async function copyRef(t){
+ try{await navigator.clipboard.writeText(L.fmtNum(t)+" "+t.title);det.copied=true;render();focusDet('[data-a="copy"]');
+  setTimeout(()=>{if(det.copied){det.copied=false;render(false)}},2000)}
+ catch(e){flash("Kopírování se nepovedlo.")}
+}
+function saveLink(id,el,keep){
+ const v=el.value.trim(),refocus=()=>{if(keep)focusDet('[data-f="link"]')};
+ if(v&&!L.safeLink(v)){det.link=el.value;det.err="Odkaz musí začínat https://";render();return refocus()}
+ det.link=null;det.err="";
+ const t=tasks.find(x=>x.id==id);
+ if(t&&(t.link||"")==v){render();return refocus()}
+ save(id,{link:v});refocus();
+}
+
 async function runSteps(t){
  const text=(det.edit?det.draft:t.description).trim();
  if(!sampler||!text||det.busy)return;
@@ -388,6 +423,7 @@ function act(id,a,el){
  if(a=="dcancel"){if(t.description){det={...det,edit:false,draft:t.description};render();return focusDet("button")}return closeDet()}
  if(a=="dsave"){const v=det.draft.replace(/\s+$/,"");det={...det,edit:false,draft:v};if(!v)det.id=null;save(id,{description:v});return v?focusDet("button"):focusTitle(id)}
  if(a=="steps")return runSteps(t);
+ if(a=="copy")return copyRef(t);
  if(a=="puse"){const v=det.prop;det={...det,edit:false,draft:v,prop:null};save(id,{description:v});return focusDet("button")}
  if(a=="pdrop"){det.prop=null;render();return focusDet(det.edit?"textarea":"button")}
  if(a=="done")return save(id,{status:el.checked?"hotovo":"ok"});
@@ -410,11 +446,21 @@ document.addEventListener("click",e=>{
  const c=e.target.closest(".card");
  if(c&&!c.classList.contains("on")&&!e.target.closest("a")){activate(c)}
 });
-$("content").addEventListener("change",e=>{if(e.target.dataset.a=="h")save(e.target.closest("[data-id]").dataset.id,{horizon:e.target.value})});
+$("content").addEventListener("change",e=>{
+ const x=e.target,r=x.closest("[data-id]");if(!r)return;
+ if(x.dataset.a=="h")save(r.dataset.id,{horizon:x.value});
+ else if(x.dataset.f=="src"){save(r.dataset.id,{source:x.value});focusDet('[data-f="src"]')}
+ else if(x.dataset.f=="link")saveLink(r.dataset.id,x);
+});
 $("content").addEventListener("focusin",e=>{const c=e.target.closest(".card");if(c&&!c.classList.contains("on")&&e.target==c)activate(c)});
 addEventListener("hashchange",()=>setView(location.hash.slice(1)));
 $("content").addEventListener("input",e=>{if(e.target.dataset.f=="desc")det.draft=e.target.value});
 $("content").addEventListener("keydown",e=>{
+ if(e.target.dataset.f=="link"){
+  if(e.key=="Enter"){e.preventDefault();saveLink(e.target.closest("[data-id]").dataset.id,e.target,true)}
+  else if(e.key=="Escape"){e.preventDefault();e.stopPropagation();det.link=null;det.err="";render();focusDet('[data-f="link"]')}
+  return;
+ }
  if(e.target.dataset.f!="desc")return;
  const id=e.target.closest("[data-id]").dataset.id;
  if(e.key=="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();act(id,"dsave")}
@@ -425,7 +471,7 @@ $("content").addEventListener("focusout",()=>setTimeout(()=>{const f=document.ac
 $("add").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!db){flash("Databáze není dostupná, úkol nejde uložit.");return}
- const ti=$("t"),t=L.newTask({title:ti.value,horizon:$("h").value,size:$("s").value},Date.now());
+ const ti=$("t"),t=L.newTask({title:ti.value,horizon:$("h").value,size:$("s").value},Date.now(),L.nextNum(tasks));
  if(!t)return;
  const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  tasks.push({id,...t});ti.value="";
@@ -464,6 +510,14 @@ document.addEventListener("keydown",e=>{
  if(map[k]){e.preventDefault();map[k]();focusActive()}
 });
 
+/* Jednorázově očísluje úkoly bez num (podle stáří). Zapisuje jen pole num. */
+async function numberOld(){
+ const todo=L.assignNums(tasks);if(!todo.length)return;
+ for(const x of todo){const t=tasks.find(y=>y.id==x.id);if(t)t.num=x.num}
+ render(false);
+ for(const x of todo){try{await db.doc("tasks/"+x.id).update({num:x.num})}catch(e){console.error(e)}}
+}
+
 function fail(text){ready=false;$("content").innerHTML=`<p class="msg" id="msg">${esc(text)}</p>`;$("side").hidden=true;$("wrap").classList.remove("side")}
 
 render();
@@ -473,7 +527,8 @@ render();
  if(hasClaude)Promise.resolve(claude.use("sample")).then(x=>{if(x){sampler=x;render(false)}},()=>{});
  try{db=hasClaude?await claude.use("db"):null}catch(e){db=null}
  if(!db){clearTimeout(timer);fail("Databáze není dostupná. Otevři Úkolovníček přihlášený v Claude.");return}
- db.collection("tasks").onSnapshot(s=>{clearTimeout(timer);ready=true;tasks=s.docs.map(d=>({...d.data(),id:d.id})).map(L.normalize);render(false)},
+ db.collection("tasks").onSnapshot(s=>{clearTimeout(timer);ready=true;tasks=s.docs.map(d=>({...d.data(),id:d.id})).map(L.normalize);render(false);
+  if(!migrated&&!(s.metadata&&s.metadata.fromCache)){migrated=true;numberOld()}},
   err=>{clearTimeout(timer);console.error(err);fail("Chyba při načítání úkolů.")});
 })();
 }</script>
