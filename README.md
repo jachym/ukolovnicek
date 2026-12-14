@@ -32,7 +32,8 @@ Mozkem systému je Claude: sbírá úkoly ze zdrojů, navrhuje jejich zařazení
 
 - [x] Diagnóza, inventura, kritéria, výběr varianty
 - [x] Plán schválen
-- [ ] F0: aplikace s databází, pohledy Dnes a K potvrzení
+- [x] F0 prototyp: aplikace s databází, pohledy Dnes a K potvrzení (`app/index.html`)
+- [ ] Vývojová pipeline: design → kód → testy → deploy (viz [plán](docs/04-plan.md#vývojový-proces-agentní-vývoj))
 - [ ] F1: plánované synchronizace a souhrn do Slacku
 - [ ] F2: živý Linear, tlačítko „Do Linearu“, rutiny, desktopová instalace
 - [ ] F3: třídění přímo v aplikaci, diktování
