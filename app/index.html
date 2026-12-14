@@ -66,8 +66,20 @@ ul{list-style:none;margin:0;padding:0}
 .act .x{min-width:44px;padding:0 12px;background:none;color:var(--mute)}
 .act .x:hover{background:var(--card)}
 .ok{background:var(--mint);color:var(--onmint)}
-.row.done .ti{text-decoration:line-through;color:var(--mute)}
-@media(max-width:640px){.row{grid-template-columns:44px minmax(0,1fr)}.act{grid-column:2;justify-content:flex-start}}
+.row.done .tt{text-decoration:line-through;color:var(--mute)}
+.tt{display:block;background:none;padding:0;min-height:0;text-align:left;font-weight:600;color:inherit;overflow-wrap:anywhere;cursor:pointer}
+.tt:hover{text-decoration:underline;text-decoration-color:var(--link);text-underline-offset:3px}
+.detail{grid-column:1/-1;margin-left:56px;padding:8px 0 8px;display:flex;flex-direction:column;gap:10px}
+.desc{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);color:var(--ink);padding:12px 14px;font-size:15px;margin:0}
+.detail textarea{width:100%;min-height:9lh;max-height:70vh;field-sizing:content;resize:vertical;padding:10px 12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;border-radius:0}
+.dbtn{display:flex;flex-wrap:wrap;gap:8px}
+.dbtn .pri{background:var(--ink);color:var(--bg)}
+.dbtn button:disabled{opacity:.6;cursor:progress}
+.prop{border:2px solid var(--mint);background:var(--bg);color:var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.prop h4{margin:0;font-size:14px;font-weight:800}
+.detail .small{margin:0}
+.detail .err{color:var(--pinki);background:var(--pink);padding:4px 8px}
+@media(max-width:640px){.row{grid-template-columns:44px minmax(0,1fr)}.act{grid-column:2;justify-content:flex-start}.detail{margin-left:0}}
 
 .chip{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;background:var(--card);color:var(--ink)}
 .chip.m{background:var(--mint);color:var(--onmint)}
@@ -89,6 +101,7 @@ ul{list-style:none;margin:0;padding:0}
 .card.on{border:2px solid var(--ink);padding:15px 19px;cursor:default}
 .card .ch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
 .card h3{margin:0;font-size:18px;font-weight:800;overflow-wrap:anywhere}
+.card .detail{margin-left:0;padding:0}
 .card.on h3{font-size:20px}
 .card .src{font-size:13px;color:var(--mute);white-space:nowrap}
 .card .q{margin:0;font-size:15px;color:var(--mute);overflow-wrap:anywhere}
@@ -167,14 +180,16 @@ footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute);padding
 
 <script src="logic.js"></script>
 <script>{
-const VERSION="v1.2";
+const VERSION="v1.3";
 const L=globalThis.UkLogic;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TL={linear:"→ Linear",osobni:"osobní",jpd:"→ JPD"};
 const VIEW_IDS=L.VIEWS.map(v=>v.id);
 
-let tasks=[],db=null,ready=false,active=0,activeId=null,gWait=0;
+let tasks=[],db=null,sampler=null,ready=false,active=0,activeId=null,gWait=0,dirty=false;
+const DET0={id:null,edit:false,draft:"",prop:null,busy:false,err:""};
+let det={...DET0};
 let view=(location.hash||"").slice(1);
 if(!VIEW_IDS.includes(view)){try{view=localStorage.getItem("uk.view")||""}catch{} }
 if(!VIEW_IDS.includes(view))view="dnes";
@@ -184,7 +199,24 @@ $("date").textContent=new Date().toLocaleDateString("cs-CZ",{weekday:"long",day:
 $("h").innerHTML=L.HORIZONS.map(h=>`<option value="${h.id}"${h.id=="dnes"?" selected":""}>${esc(h.label)}</option>`).join("");
 $("s").innerHTML=L.SIZES.map(s=>`<option value="${s.id}"${s.id=="stredni"?" selected":""}>${esc(s.label)}</option>`).join("");
 
-const title=t=>{const u=L.safeLink(t.link);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t.title)}</a>`:esc(t.title)};
+const srcLink=t=>{const u=L.safeLink(t.link);return u?`<span><a href="${esc(u)}" target="_blank" rel="noopener">odkaz</a></span>`:""};
+const tBtn=t=>`<button class="tt" data-a="det" aria-expanded="${det.id==t.id}">${esc(t.title)}</button>`;
+
+function detail(t){
+ const d=det,id=esc(t.id),out=[];
+ const text=d.edit?d.draft:t.description;
+ const steps=sampler&&text.trim()?`<button data-a="steps"${d.busy?" disabled":""}>${d.busy?"Claude píše kroky…":"Udělat z toho kroky"}</button>`:"";
+ if(d.edit){
+  out.push(`<label class="sr" for="desc-${id}">Popis úkolu</label><textarea id="desc-${id}" data-f="desc" placeholder="Popis, návod, poznámky… (Ctrl+Enter uloží, Esc zruší)">${esc(d.draft)}</textarea>`);
+  out.push(`<div class="dbtn"><button class="pri" data-a="dsave">Uložit (Ctrl+Enter)</button><button data-a="dcancel">Zrušit (Esc)</button>${steps}</div>`);
+ }else{
+  out.push(`<div class="desc">${esc(t.description)}</div>`);
+  out.push(`<div class="dbtn"><button class="pri" data-a="dedit">Upravit popis</button>${steps}<button data-a="det">Zavřít</button></div>`);
+ }
+ if(d.err)out.push(`<p class="small err" role="alert">${esc(d.err)}</p>`);
+ if(d.prop!=null)out.push(`<section class="prop" aria-label="Návrh od Clauda"><h4>Návrh od Clauda</h4><div class="desc">${esc(d.prop)}</div><div class="dbtn"><button class="pri" data-a="puse">Použít</button><button data-a="pdrop">Zahodit návrh</button></div></section>`);
+ return `<div class="detail">${out.join("")}</div>`;
+}
 const hSelect=(t,cls)=>`<label class="sr" for="h-${esc(t.id)}">Horizont</label><select id="h-${esc(t.id)}" data-a="h" class="${cls||""}">${L.HORIZONS.map(h=>`<option value="${h.id}"${h.id==t.horizon?" selected":""}>${esc(h.label)}</option>`).join("")}</select>`;
 const pl=(n,a,b,c)=>n+" "+L.plural(n,a,b,c);
 
@@ -192,11 +224,11 @@ function row(t){
  const pend=t.status=="navrzeno",done=t.status=="hotovo";
  const meta=[t.size=="rychly"?`<span class="chip m">rychlý</span>`:`<span>${esc(L.SL[t.size])}</span>`,
   t.source?`<span>${esc(t.source)}</span>`:"",t.target!="osobni"?`<span>${esc(TL[t.target])}</span>`:"",
-  t.due?`<span>do ${esc(L.fmtDue(t.due))}</span>`:"",pend?`<span>čeká na potvrzení</span>`:""].join("");
+  t.due?`<span>do ${esc(L.fmtDue(t.due))}</span>`:"",srcLink(t),t.description?`<span class="chip">popis</span>`:"",pend?`<span>čeká na potvrzení</span>`:""].join("");
  return `<li class="row${pend?" pend":""}${done?" done":""}" data-id="${esc(t.id)}">
  <label class="chk"><input type="checkbox" data-a="done" aria-label="Hotovo: ${esc(t.title)}"${done?" checked":""}></label>
- <div><div class="ti">${title(t)}</div><div class="meta">${meta}</div>${t.note?`<div class="note">${esc(t.note)}</div>`:""}</div>
- <div class="act">${pend?`<button class="ok" data-a="ok">OK</button>`:""}${hSelect(t,t.horizon=="hned"?"hot":"")}<button class="x" data-a="drop" aria-label="Zahodit: ${esc(t.title)}" title="Zahodit">✕</button></div></li>`;
+ <div><div class="ti">${tBtn(t)}</div><div class="meta">${meta}</div>${t.note?`<div class="note">${esc(t.note)}</div>`:""}</div>
+ <div class="act">${pend?`<button class="ok" data-a="ok">OK</button>`:""}${hSelect(t,t.horizon=="hned"?"hot":"")}<button class="x" data-a="drop" aria-label="Zahodit: ${esc(t.title)}" title="Zahodit">✕</button></div>${det.id==t.id?detail(t):""}</li>`;
 }
 
 function card(t,i,now){
@@ -204,6 +236,7 @@ function card(t,i,now){
  const chips=[`<span class="chip${t.horizon=="hned"||t.horizon=="dnes"?" m":""}">${esc(L.HL[t.horizon].toLowerCase())}</span>`,
   `<span class="chip${t.size=="rychly"?" m":""}">${esc(L.SL[t.size])}</span>`,
   `<span class="chip">${esc(TL[t.target])}</span>`,
+  t.description?`<span class="chip">popis</span>`:"",
   L.isStale(t,now)?`<span class="chip p">ještě platí?</span>`:""].join("");
  const src=[t.source,L.fmtAge(t.created_at,now)].filter(Boolean).join(" · ");
  const u=L.safeLink(t.link);
@@ -211,7 +244,8 @@ function card(t,i,now){
  <div class="ch"><h3>${esc(t.title)}</h3><span class="src">${esc(src)}</span></div>
  ${t.note?`<p class="q">„${esc(t.note)}“</p>`:""}${u?`<p class="q"><a href="${esc(u)}" target="_blank" rel="noopener">Otevřít zdroj</a></p>`:""}
  <div class="sug"><span class="lbl">Návrh:</span>${chips}</div>
- ${on?`<div class="acts"><button class="ok" data-a="ok">OK (Enter)</button>${hSelect(t)}<button data-a="quick" aria-pressed="${t.size=="rychly"}">Rychlý (Q)</button><button data-a="linear">→ Linear (L)</button><button data-a="jpd">→ JPD</button><button data-a="drop">Zahodit (X)</button></div>`:""}
+ ${on?`<div class="acts"><button class="ok" data-a="ok">OK (Enter)</button>${hSelect(t)}<button data-a="quick" aria-pressed="${t.size=="rychly"}">Rychlý (Q)</button><button data-a="linear">→ Linear (L)</button><button data-a="jpd">→ JPD</button><button data-a="det" aria-expanded="${det.id==t.id}">Popis (E)</button><button data-a="drop">Zahodit (X)</button></div>`:""}
+ ${det.id==t.id?detail(t):""}
 </article>`;
 }
 
@@ -245,17 +279,21 @@ function renderPotvrdit(list,now){
 
 function sidePotvrdit(){
  const src=L.bySource(tasks),max=Math.max(1,...src.map(s=>s.n));
- const keys=[["J / K","další / předchozí"],["Enter","potvrdit návrh"],["1 – 6","hned … dlouhodobě"],["Q","přepnout rychlý"],["L","poslat do Linearu"],["X","zahodit"],["A","potvrdit vše"]];
+ const keys=[["J / K","další / předchozí"],["Enter","potvrdit návrh"],["1 – 6","hned … dlouhodobě"],["Q","přepnout rychlý"],["L","poslat do Linearu"],["E","popis úkolu"],["X","zahodit"],["A","potvrdit vše"]];
  return `<section class="keys"><h2>Klávesy</h2><dl>${keys.map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join("")}</dl></section>`+
   (src.length?`<section><h2>Odkud přišly</h2><ul class="bars">${src.map(s=>`<li><span>${esc(s.source)}</span><i style="width:${Math.round(s.n/max*100)}%"></i><b>${s.n}</b></li>`).join("")}</ul></section>`:"")+
   `<p class="small">Nepotvrzené úkoly zůstanou v seznamu růžově označené, nic se neztratí.</p>`;
 }
 
-function render(){
+function render(force=true){
  const now=Date.now(),c=L.counts(tasks);
+ const fa=document.activeElement,inDet=fa&&fa.closest&&fa.closest(".detail");
  $("tabs").innerHTML=L.VIEWS.map(v=>`<button data-go="${v.id}"${v.id==view?' aria-current="page"':""}>${esc(v.label)}<span class="bd${v.id=="potvrdit"&&c.potvrdit?" pk":""}">${c[v.id]}</span></button>`).join("");
  $("sum").innerHTML=`<span><b>${c.dnes}</b>dnes</span><span><b>${c.rychle}</b>rychlé</span><button class="pk" data-go="potvrdit"><b>${c.potvrdit}</b>k potvrzení</button>`;
  if(!ready)return;
+ if(inDet&&!force){dirty=true;return}
+ dirty=false;
+ const taSel=fa&&fa.dataset&&fa.dataset.f=="desc"?[fa.selectionStart,fa.selectionEnd]:null;
  const el=$("content"),side=$("side");
  let html="",aside="";
  if(view=="dnes"){html=renderDnes(c);aside=sideDnes(c,now)}
@@ -273,12 +311,13 @@ function render(){
   html=list.length?`<section><h2>${esc(L.VIEWS.find(v=>v.id==view).label)}</h2><ul>${list.map(row).join("")}</ul></section>`:`<p class="msg">Tady je prázdno.</p>`;
  }
  el.innerHTML=html;side.innerHTML=aside;side.hidden=!aside;
+ if(taSel){const ta=el.querySelector('textarea[data-f="desc"]');if(ta){ta.focus();ta.setSelectionRange(...taSel)}}
  $("wrap").classList.toggle("side",!!aside);
 }
 
 function setView(v){
  if(!VIEW_IDS.includes(v))return;
- if(v!=view){active=0;activeId=null}
+ if(v!=view){active=0;activeId=null;det={...DET0}}
  view=v;history.replaceState(null,"","#"+v);
  try{localStorage.setItem("uk.view",v)}catch{}
  render();
@@ -297,8 +336,36 @@ const pending=()=>L.sortTasks(L.filterView(tasks,"potvrdit"));
 function activate(c){active=+c.dataset.i;activeId=c.dataset.id;render();focusActive()}
 function focusActive(){const c=document.querySelector(".card.on");if(c)c.focus({preventScroll:false})}
 
+function focusDet(sel){const x=document.querySelector(".detail "+sel);if(x){x.focus();if(x.tagName=="TEXTAREA"){const n=x.value.length;x.setSelectionRange(n,n)}}}
+function focusTitle(id){const h=document.querySelector(`[data-id="${CSS.escape(id)}"] [data-a="det"]`);if(h)h.focus()}
+
+function openDet(t){det={...DET0,id:t.id,edit:!t.description,draft:t.description};render();focusDet(det.edit?"textarea":"button")}
+function closeDet(){const id=det.id;det={...DET0};render();if(id)focusTitle(id)}
+
+async function runSteps(t){
+ const text=(det.edit?det.draft:t.description).trim();
+ if(!sampler||!text||det.busy)return;
+ const id=t.id;det.busy=true;det.err="";render();
+ try{
+  const r=await sampler(L.stepsPrompt(t.title,text),{modelTier:"default"});
+  const out=L.cleanSteps(r&&r.text);
+  if(!out)throw new Error("prázdná odpověď");
+  if(det.id==id)det.prop=out;
+ }catch(e){
+  if(det.id==id)det.err=e&&e.code=="not_granted"?"Claude není pro tuto stránku povolený.":e&&e.code=="rate_limited"?"Claude je teď vytížený, zkus to za chvíli.":"Přepis na kroky se nepovedl. Zkus to znovu.";
+  if(e&&e.code=="not_granted")sampler=null;
+ }finally{if(det.id==id)det.busy=false;render();focusDet(".prop .pri")}
+}
+
 function act(id,a,el){
  const t=L.normalize(tasks.find(x=>x.id==id)||{});
+ if(a=="det")return det.id==id?closeDet():openDet(t);
+ if(a=="dedit"){det.edit=true;det.draft=t.description;render();return focusDet("textarea")}
+ if(a=="dcancel"){if(t.description){det={...det,edit:false,draft:t.description};render();return focusDet("button")}return closeDet()}
+ if(a=="dsave"){const v=det.draft.replace(/\s+$/,"");det={...det,edit:false,draft:v};if(!v)det.id=null;save(id,{description:v});return v?focusDet("button"):focusTitle(id)}
+ if(a=="steps")return runSteps(t);
+ if(a=="puse"){const v=det.prop;det={...det,edit:false,draft:v,prop:null};save(id,{description:v});return focusDet("button")}
+ if(a=="pdrop"){det.prop=null;render();return focusDet(det.edit?"textarea":"button")}
  if(a=="done")return save(id,{status:el.checked?"hotovo":"ok"});
  if(a=="ok")return save(id,{status:"ok"});
  if(a=="drop")return save(id,{status:"zruseno"});
@@ -322,6 +389,14 @@ document.addEventListener("click",e=>{
 $("content").addEventListener("change",e=>{if(e.target.dataset.a=="h")save(e.target.closest("[data-id]").dataset.id,{horizon:e.target.value})});
 $("content").addEventListener("focusin",e=>{const c=e.target.closest(".card");if(c&&!c.classList.contains("on")&&e.target==c)activate(c)});
 addEventListener("hashchange",()=>setView(location.hash.slice(1)));
+$("content").addEventListener("input",e=>{if(e.target.dataset.f=="desc")det.draft=e.target.value});
+$("content").addEventListener("keydown",e=>{
+ if(e.target.dataset.f!="desc")return;
+ const id=e.target.closest("[data-id]").dataset.id;
+ if(e.key=="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();act(id,"dsave")}
+ else if(e.key=="Escape"){e.preventDefault();act(id,"dcancel")}
+});
+$("content").addEventListener("focusout",()=>setTimeout(()=>{const f=document.activeElement;if(dirty&&!(f&&f.closest&&f.closest(".detail")))render(false)},0));
 
 $("add").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -346,6 +421,7 @@ document.addEventListener("keydown",e=>{
  gWait=0;
  if(k=="g"){gWait=Date.now();return}
  if(k=="n"){e.preventDefault();$("t").focus();return}
+ if(k=="escape"&&det.id){e.preventDefault();closeDet();return}
  if(view!="potvrdit")return;
  const list=pending();if(!list.length)return;
  const t=list[Math.min(active,list.length-1)];
@@ -354,6 +430,7 @@ document.addEventListener("keydown",e=>{
  if(h&&/^[1-6]$/.test(k)){e.preventDefault();save(t.id,{horizon:h.id});focusActive();return}
  const map={j:()=>{active=Math.min(active+1,list.length-1);activeId=list[active].id;render()},k:()=>{active=Math.max(active-1,0);activeId=list[active].id;render()},
   q:()=>act(t.id,"quick"),l:()=>act(t.id,"linear"),x:()=>act(t.id,"drop"),a:()=>confirmAll()};
+ if(k=="e"){e.preventDefault();act(t.id,"det");return}
  if(map[k]){e.preventDefault();map[k]();focusActive()}
 });
 
@@ -362,9 +439,11 @@ function fail(text){ready=false;$("content").innerHTML=`<p class="msg" id="msg">
 render();
 (async()=>{
  const timer=setTimeout(()=>{if(!ready)fail("Úkoly se nepodařilo načíst. Zkus stránku otevřít znovu.")},10000);
- try{db=typeof claude!="undefined"&&claude&&claude.use?await claude.use("db"):null}catch(e){db=null}
+ const hasClaude=typeof claude!="undefined"&&claude&&claude.use;
+ if(hasClaude)Promise.resolve(claude.use("sample")).then(x=>{if(x){sampler=x;render(false)}},()=>{});
+ try{db=hasClaude?await claude.use("db"):null}catch(e){db=null}
  if(!db){clearTimeout(timer);fail("Databáze není dostupná. Otevři Úkolovníček přihlášený v Claude.");return}
- db.collection("tasks").onSnapshot(s=>{clearTimeout(timer);ready=true;tasks=s.docs.map(d=>({...d.data(),id:d.id})).map(L.normalize);render()},
+ db.collection("tasks").onSnapshot(s=>{clearTimeout(timer);ready=true;tasks=s.docs.map(d=>({...d.data(),id:d.id})).map(L.normalize);render(false)},
   err=>{clearTimeout(timer);console.error(err);fail("Chyba při načítání úkolů.")});
 })();
 }</script>

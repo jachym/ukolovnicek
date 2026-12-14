@@ -22,18 +22,25 @@ const SEED = [
   task("n1", { title: "Odpovědět na dotaz k plánu vydání", status: "navrzeno", size: "rychly", source: "slack", note: "…kdy proběhnou další kroky?", created_at: ago(12) }),
   task("n2", { title: "Navrhnout strukturu stránek týmu", status: "navrzeno", horizon: "tyden", source: "porada", created_at: ago(3) }),
   task("n3", { title: "Domluvit navazující schůzku", status: "navrzeno", horizon: "tyden", size: "rychly", source: "porada", created_at: ago(3) }),
+  task("i1", { title: "Obnovit certifikát na testovacím serveru", horizon: "tyden", description: "přihlásit se na test-01, spustit renew skript\npak restart nginx a zkontrolovat https://example.com" }),
   task("h1", { title: "Objednat nové klávesnice", status: "hotovo", updated_at: ago(1) }),
   task("x1", { title: "Zrušený úkol", status: "zruseno" }),
 ];
 
 /** Otevře aplikaci s mockem databáze. */
-async function open(page, { seed = SEED, nullDb = false, hash = "" } = {}) {
+async function open(page, { seed = SEED, nullDb = false, hash = "", sample, sampleErr } = {}) {
   await page.clock.setFixedTime(NOW);
-  await page.addInitScript(({ seed, nullDb }) => { window.__UK_SEED = seed; window.__UK_DB_NULL = nullDb; }, { seed, nullDb });
+  await page.addInitScript(({ seed, nullDb, sample, sampleErr }) => {
+    window.__UK_SEED = seed; window.__UK_DB_NULL = nullDb;
+    if (sample !== undefined) window.__UK_SAMPLE = sample;
+    if (sampleErr) window.__UK_SAMPLE_ERR = sampleErr;
+  }, { seed, nullDb, sample: sample ?? null, sampleErr });
+  if (sample === undefined) await page.addInitScript(() => { delete window.__UK_SAMPLE; });
   await page.addInitScript({ path: MOCK });
   await page.goto("/index.html" + hash);
 }
 const row = (page, title) => page.locator("li.row", { hasText: title });
+const dump = (page) => page.evaluate(() => window.__UK_DB.dump());
 const tab = (page, name) => page.getByRole("navigation", { name: "Pohledy" }).getByRole("button", { name });
 
 test("prázdná databáze → prázdný stav", async ({ page }) => {
@@ -148,13 +155,13 @@ test("Vše: přehled otevřených úkolů po horizontech", async ({ page }) => {
   await open(page);
   await page.keyboard.press("g"); await page.keyboard.press("v");
   await expect(tab(page, /Vše/)).toHaveAttribute("aria-current", "page");
-  await expect(tab(page, /Vše/)).toContainText("12");
+  await expect(tab(page, /Vše/)).toContainText("13");
   const heads = page.locator("#content h2");
-  await expect(heads).toHaveText(["Hned · 1", "Dnes · 3", "Tento týden · 6", "Sprint · 1", "Dlouhodobě · 1"]);
+  await expect(heads).toHaveText(["Hned · 1", "Dnes · 3", "Tento týden · 7", "Sprint · 1", "Dlouhodobě · 1"]);
   await expect(row(page, "Objednat nové klávesnice")).toHaveCount(0);
   await expect(row(page, "Zrušený úkol")).toHaveCount(0);
   await row(page, "Připravit ukázku pro sprint review").getByLabel("Horizont").selectOption("dnes");
-  await expect(heads).toHaveText(["Hned · 1", "Dnes · 4", "Tento týden · 6", "Dlouhodobě · 1"]);
+  await expect(heads).toHaveText(["Hned · 1", "Dnes · 4", "Tento týden · 7", "Dlouhodobě · 1"]);
   await page.screenshot({ path: path.join(SHOTS, "desktop-vse.png"), fullPage: true });
 });
 
@@ -221,5 +228,107 @@ test.describe("screenshoty", () => {
     await open(page, { hash: "#potvrdit" });
     await expect(page.locator("article.card.on")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+});
+
+test.describe("popis úkolu", () => {
+  test("napsat popis, uložit, zůstane i po přepnutí pohledu", async ({ page }) => {
+    await open(page);
+    await row(page, "Potvrdit termín workshopu").getByRole("button", { name: "Potvrdit termín workshopu", exact: true }).click();
+    const ta = page.getByLabel("Popis úkolu");
+    await expect(ta).toBeFocused();
+    await ta.fill("1. Napsat Petře\n2. Zarezervovat sál\n\n");
+    await page.getByRole("button", { name: "Uložit (Ctrl+Enter)" }).click();
+    await expect(row(page, "Potvrdit termín workshopu").locator(".desc")).toHaveText("1. Napsat Petře\n2. Zarezervovat sál");
+    expect((await dump(page))["tasks/q2"].description).toBe("1. Napsat Petře\n2. Zarezervovat sál");
+    await expect(row(page, "Potvrdit termín workshopu").locator(".meta")).toContainText("popis");
+    await tab(page, /Vše/).click();
+    await tab(page, /Dnes/).click();
+    await row(page, "Potvrdit termín workshopu").getByRole("button", { name: "Potvrdit termín workshopu", exact: true }).click();
+    await expect(row(page, "Potvrdit termín workshopu").locator(".desc")).toContainText("Zarezervovat sál");
+  });
+
+  test("Ctrl+Enter uloží, Esc zruší změny", async ({ page }) => {
+    await open(page);
+    const r = row(page, "Potvrdit termín workshopu");
+    await r.getByRole("button", { name: "Potvrdit termín workshopu", exact: true }).click();
+    await page.keyboard.type("první verze");
+    await page.keyboard.press("Control+Enter");
+    await expect(r.locator(".desc")).toHaveText("první verze");
+    await r.getByRole("button", { name: "Upravit popis" }).click();
+    await page.keyboard.type(" a změna");
+    await page.keyboard.press("Escape");
+    await expect(r.locator(".desc")).toHaveText("první verze");
+    expect((await dump(page))["tasks/q2"].description).toBe("první verze");
+    await page.keyboard.press("Escape");
+    await expect(r.locator(".detail")).toHaveCount(0);
+  });
+
+  test("rozepsaný text přežije změnu dat z databáze", async ({ page }) => {
+    await open(page);
+    await row(page, "Potvrdit termín workshopu").getByRole("button", { name: "Potvrdit termín workshopu", exact: true }).click();
+    await page.keyboard.type("rozepsáno");
+    await page.evaluate(() => window.claude.use("db").then((db) => db.doc("tasks/w1").update({ title: "Jiný úkol změněn" })));
+    await page.keyboard.type(" dál");
+    await expect(page.getByLabel("Popis úkolu")).toHaveValue("rozepsáno dál");
+    await expect(page.getByLabel("Popis úkolu")).toBeFocused();
+  });
+
+  test("popis se zobrazí jako text, ne HTML", async ({ page }) => {
+    await open(page, { seed: [task("e", { title: "Zlý popis", description: '<img src=x onerror="window.__pwned=1">' })] });
+    await page.getByRole("button", { name: "Zlý popis", exact: true }).click();
+    await expect(page.locator(".desc")).toHaveText('<img src=x onerror="window.__pwned=1">');
+    expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+  });
+
+  test("Udělat z toho kroky → návrh, Použít uloží", async ({ page }) => {
+    await open(page, { hash: "#tyden", sample: "```\n1. Přihlas se na test-01.\n2. Spusť renew skript.\n3. Restartuj nginx.\n4. Zkontroluj https://example.com\n```" });
+    const r = row(page, "Obnovit certifikát");
+    await r.getByRole("button", { name: "Obnovit certifikát na testovacím serveru", exact: true }).click();
+    await r.getByRole("button", { name: "Udělat z toho kroky" }).click();
+    const prop = r.getByRole("region", { name: "Návrh od Clauda" });
+    await expect(prop.locator(".desc")).toHaveText("1. Přihlas se na test-01.\n2. Spusť renew skript.\n3. Restartuj nginx.\n4. Zkontroluj https://example.com");
+    expect((await dump(page))["tasks/i1"].description).toContain("renew skript\npak restart");
+    const calls = await page.evaluate(() => window.__UK_SAMPLE_CALLS);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].input).toContain("Název úkolu: Obnovit certifikát na testovacím serveru");
+    expect(calls[0].input).toContain("pak restart nginx");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(SHOTS, "desktop-popis-kroky.png"), fullPage: true });
+    await prop.getByRole("button", { name: "Použít" }).click();
+    await expect(prop).toHaveCount(0);
+    await expect(r.locator(".desc")).toContainText("3. Restartuj nginx.");
+    expect((await dump(page))["tasks/i1"].description).toBe("1. Přihlas se na test-01.\n2. Spusť renew skript.\n3. Restartuj nginx.\n4. Zkontroluj https://example.com");
+  });
+
+  test("Zahodit návrh nic nezmění; chyba Clauda se ukáže", async ({ page }) => {
+    await open(page, { hash: "#tyden", sample: "1. Něco jiného" });
+    const r = row(page, "Obnovit certifikát");
+    await r.getByRole("button", { name: "Obnovit certifikát na testovacím serveru", exact: true }).click();
+    await r.getByRole("button", { name: "Udělat z toho kroky" }).click();
+    await r.getByRole("button", { name: "Zahodit návrh" }).click();
+    await expect(r.getByRole("region", { name: "Návrh od Clauda" })).toHaveCount(0);
+    expect((await dump(page))["tasks/i1"].description).toContain("renew skript");
+    await page.evaluate(() => { window.__UK_SAMPLE_ERR = "rate_limited"; });
+    await r.getByRole("button", { name: "Udělat z toho kroky" }).click();
+    await expect(r.getByRole("alert")).toContainText("vytížený");
+  });
+
+  test("bez Clauda (sample = null) tlačítko kroky není", async ({ page }) => {
+    await open(page, { hash: "#tyden" });
+    const r = row(page, "Obnovit certifikát");
+    await r.getByRole("button", { name: "Obnovit certifikát na testovacím serveru", exact: true }).click();
+    await expect(r.locator(".desc")).toBeVisible();
+    await expect(r.getByRole("button", { name: "Udělat z toho kroky" })).toHaveCount(0);
+  });
+
+  test("K potvrzení: E otevře popis aktivní karty", async ({ page }) => {
+    await open(page, { hash: "#potvrdit" });
+    await page.keyboard.press("e");
+    await expect(page.locator("article.card.on").getByLabel("Popis úkolu")).toBeFocused();
+    await page.keyboard.type("detail k odpovědi");
+    await page.keyboard.press("Control+Enter");
+    expect((await dump(page))["tasks/n1"].description).toBe("detail k odpovědi");
+    await expect(page.locator("article.card")).toHaveCount(3);
   });
 });

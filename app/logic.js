@@ -46,7 +46,7 @@
     if (!(o.size in SO)) o.size = "stredni";
     if (!STATUSES.includes(o.status)) o.status = "ok";
     if (!(o.target in TARGETS)) o.target = "osobni";
-    for (const k of ["source", "link", "note", "due", "created_at", "updated_at"]) o[k] = str(o[k]);
+    for (const k of ["source", "link", "note", "description", "due", "created_at", "updated_at"]) o[k] = str(o[k]);
     return o;
   }
 
@@ -172,16 +172,44 @@
       target: i.target in TARGETS ? i.target : "osobni",
       link: safeLink(i.link),
       note: str(i.note).trim(),
+      description: str(i.description).replace(/\s+$/, ""),
       due: fmtDue(i.due) ? str(i.due) : "",
       created_at: ts,
       updated_at: ts,
     };
   }
 
+  /** Pokyn pro Clauda: přepsat popis úkolu do jasných číslovaných kroků. */
+  function stepsPrompt(title, description) {
+    return [
+      "Přepiš popis úkolu do jasných, číslovaných kroků v češtině.",
+      "Pravidla:",
+      "- Nic nepřidávej a nic nevynechávej; každá informace z původního textu musí zůstat.",
+      "- Příkazy, cesty, odkazy, čísla a názvy zachovej přesně, jak jsou.",
+      "- Jeden krok = jedna činnost, začni slovesem. Podrobnosti dej na další řádek odsazený dvěma mezerami.",
+      "- Pokud text obsahuje poznámky, které nejsou kroky, dej je na konec pod řádek „Poznámky:“.",
+      "- Vrať jen výsledný text: bez úvodu, bez závěru, bez Markdownu kolem (žádné ```).",
+      "",
+      "Název úkolu: " + str(title).trim(),
+      "Popis:",
+      "<<<",
+      str(description).trim(),
+      ">>>",
+    ].join("\n");
+  }
+
+  /** Očistí odpověď Clauda: obalující ``` a prázdné okraje. */
+  function cleanSteps(text) {
+    let t = str(text).replace(/\r\n/g, "\n").trim();
+    const m = /^```[^\n]*\n([\s\S]*?)\n?```$/.exec(t);
+    if (m) t = m[1].trim();
+    return t;
+  }
+
   const UkLogic = {
     HORIZONS, SIZES, TARGETS, STATUSES, VIEWS, STALE_DAYS, HL, SL,
     normalize, filterView, sortTasks, groupToday, groupByHorizon, counts, isStale,
-    fmtDue, fmtAge, plural, safeLink, isReview, bySource, newTask,
+    fmtDue, fmtAge, plural, safeLink, isReview, bySource, newTask, stepsPrompt, cleanSteps,
   };
   globalThis.UkLogic = UkLogic;
   if (typeof module !== "undefined" && module.exports) module.exports = UkLogic;

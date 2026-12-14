@@ -11,6 +11,7 @@ Osobní aplikace na správu úkolů. Kontext a rozhodnutí jsou v `docs/` (začn
 
 ## Datový model (`tasks/<id>`) – nesmí se rozbít
 `title, horizon (hned|dnes|tyden|sprint|pristi|pozdeji), size (rychly|stredni|velky), status (navrzeno|ok|hotovo|zruseno), source, target (linear|osobni|jpd), link, note, due (YYYY-MM-DD|""), created_at, updated_at (ISO)`.
+Volitelná pole: `description` (delší víceřádkový text – popis, návod; od v1.3). `note` zůstává krátká citace ze zdroje.
 Nová pole jen jako volitelná. Existující data musí dál fungovat.
 
 ## Omezení prostředí artefaktu
