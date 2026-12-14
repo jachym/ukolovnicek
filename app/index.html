@@ -36,7 +36,13 @@ form#add button{min-height:48px;background:var(--ink);color:var(--bg);padding:0 
 
 /* záložky */
 nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--rule);z-index:2}
-nav .in{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav .in{display:flex;gap:4px 12px;align-items:center}
+#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0}
+#q{flex:0 1 240px;min-width:0;min-height:40px;padding:0 12px;border:1px solid var(--rule);background:var(--bg)}
+#q:focus{border-color:var(--ink)}
+#q::-webkit-search-cancel-button{appearance:none}
+#qx{background:none;padding:0 12px;flex:none;margin-left:-12px}
+.snip{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 nav button{background:none;border-bottom:3px solid transparent;white-space:nowrap;padding:0 14px;flex:none}
 nav button[aria-current=page]{border-color:var(--mint);color:var(--link)}
 nav .bd{font-size:13px;margin-left:6px;padding:1px 7px;background:var(--rule);color:var(--ink)}
@@ -149,6 +155,9 @@ footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute);padding
  body{padding-bottom:88px}
  .pban h2{font-size:26px}
  .keys{display:none}
+ nav .in{flex-wrap:wrap;padding-bottom:8px}
+ #tabs{flex-basis:100%}
+ #q{flex:1 1 0;min-height:44px}
 }
 @media(min-width:641px){form#add button .plus{display:none}}
 </style></head><body>
@@ -169,7 +178,7 @@ footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute);padding
  </form>
 </div></header>
 
-<nav aria-label="Pohledy"><div class="in" id="tabs"></div></nav>
+<nav aria-label="Pohledy"><div class="in"><div id="tabs"></div><input type="search" id="q" aria-label="Hledat úkoly" placeholder="Hledat…  (/)" autocomplete="off" enterkeyhint="search"><button id="qx" type="button" aria-label="Vymazat hledání" hidden>✕</button></div></nav>
 
 <div class="in wrap" id="wrap">
  <main id="content"><p class="msg" id="msg">Načítám úkoly…</p></main>
@@ -180,14 +189,14 @@ footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute);padding
 
 <script src="logic.js"></script>
 <script>{
-const VERSION="v1.3";
+const VERSION="v1.4";
 const L=globalThis.UkLogic;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TL={linear:"→ Linear",osobni:"osobní",jpd:"→ JPD"};
 const VIEW_IDS=L.VIEWS.map(v=>v.id);
 
-let tasks=[],db=null,sampler=null,ready=false,active=0,activeId=null,gWait=0,dirty=false;
+let query="",tasks=[],db=null,sampler=null,ready=false,active=0,activeId=null,gWait=0,dirty=false;
 const DET0={id:null,edit:false,draft:"",prop:null,busy:false,err:""};
 let det={...DET0};
 let view=(location.hash||"").slice(1);
@@ -220,14 +229,15 @@ function detail(t){
 const hSelect=(t,cls)=>`<label class="sr" for="h-${esc(t.id)}">Horizont</label><select id="h-${esc(t.id)}" data-a="h" class="${cls||""}">${L.HORIZONS.map(h=>`<option value="${h.id}"${h.id==t.horizon?" selected":""}>${esc(h.label)}</option>`).join("")}</select>`;
 const pl=(n,a,b,c)=>n+" "+L.plural(n,a,b,c);
 
-function row(t){
+function row(t,q){
+ const ft=L.fold(t.title),sn=q&&L.fold(q).split(/\s+/).some(w=>w&&!ft.includes(w))?L.snippet([t.description,t.note].join(" "),q):"";
  const pend=t.status=="navrzeno",done=t.status=="hotovo";
  const meta=[t.size=="rychly"?`<span class="chip m">rychlý</span>`:`<span>${esc(L.SL[t.size])}</span>`,
   t.source?`<span>${esc(t.source)}</span>`:"",t.target!="osobni"?`<span>${esc(TL[t.target])}</span>`:"",
   t.due?`<span>do ${esc(L.fmtDue(t.due))}</span>`:"",srcLink(t),t.description?`<span class="chip">popis</span>`:"",pend?`<span>čeká na potvrzení</span>`:""].join("");
  return `<li class="row${pend?" pend":""}${done?" done":""}" data-id="${esc(t.id)}">
  <label class="chk"><input type="checkbox" data-a="done" aria-label="Hotovo: ${esc(t.title)}"${done?" checked":""}></label>
- <div><div class="ti">${tBtn(t)}</div><div class="meta">${meta}</div>${t.note?`<div class="note">${esc(t.note)}</div>`:""}</div>
+ <div><div class="ti">${tBtn(t)}</div><div class="meta">${meta}</div>${sn?`<div class="snip">${esc(sn)}</div>`:""}${t.note?`<div class="note">${esc(t.note)}</div>`:""}</div>
  <div class="act">${pend?`<button class="ok" data-a="ok">OK</button>`:""}${hSelect(t,t.horizon=="hned"?"hot":"")}<button class="x" data-a="drop" aria-label="Zahodit: ${esc(t.title)}" title="Zahodit">✕</button></div>${det.id==t.id?detail(t):""}</li>`;
 }
 
@@ -285,10 +295,21 @@ function sidePotvrdit(){
   `<p class="small">Nepotvrzené úkoly zůstanou v seznamu růžově označené, nic se neztratí.</p>`;
 }
 
+function renderSearch(q){
+ const r=L.searchTasks(tasks,q);
+ if(!r)return "";
+ const n=r.open.length+r.done.length;
+ const rows=list=>list.map(t=>row(t,q)).join("");
+ if(!n)return `<h2 class="sh">Hledání</h2><p class="msg">Nic nenalezeno pro „${esc(q.trim())}“.</p>`;
+ return `<h2 class="sh">Hledání: ${pl(n,"úkol","úkoly","úkolů")}</h2>`+
+  (r.open.length?`<section><h2>Otevřené · ${r.open.length}</h2><ul>${rows(r.open)}</ul></section>`:"")+
+  (r.done.length?`<section><h2>Hotové · ${r.done.length}</h2><ul>${rows(r.done)}</ul></section>`:"");
+}
+
 function render(force=true){
  const now=Date.now(),c=L.counts(tasks);
  const fa=document.activeElement,inDet=fa&&fa.closest&&fa.closest(".detail");
- $("tabs").innerHTML=L.VIEWS.map(v=>`<button data-go="${v.id}"${v.id==view?' aria-current="page"':""}>${esc(v.label)}<span class="bd${v.id=="potvrdit"&&c.potvrdit?" pk":""}">${c[v.id]}</span></button>`).join("");
+ $("tabs").innerHTML=L.VIEWS.map(v=>`<button data-go="${v.id}"${v.id==view&&!query?' aria-current="page"':""}>${esc(v.label)}<span class="bd${v.id=="potvrdit"&&c.potvrdit?" pk":""}">${c[v.id]}</span></button>`).join("");
  $("sum").innerHTML=`<span><b>${c.dnes}</b>dnes</span><span><b>${c.rychle}</b>rychlé</span><button class="pk" data-go="potvrdit"><b>${c.potvrdit}</b>k potvrzení</button>`;
  if(!ready)return;
  if(inDet&&!force){dirty=true;return}
@@ -296,7 +317,9 @@ function render(force=true){
  const taSel=fa&&fa.dataset&&fa.dataset.f=="desc"?[fa.selectionStart,fa.selectionEnd]:null;
  const el=$("content"),side=$("side");
  let html="",aside="";
- if(view=="dnes"){html=renderDnes(c);aside=sideDnes(c,now)}
+ $("qx").hidden=!query;
+ if(query){html=renderSearch(query)}
+ else if(view=="dnes"){html=renderDnes(c);aside=sideDnes(c,now)}
  else if(view=="potvrdit"){
   const list=L.sortTasks(L.filterView(tasks,"potvrdit"));
   const at=list.findIndex(t=>t.id==activeId);
@@ -317,7 +340,8 @@ function render(force=true){
 
 function setView(v){
  if(!VIEW_IDS.includes(v))return;
- if(v!=view){active=0;activeId=null;det={...DET0}}
+ if(v!=view||query){active=0;activeId=null;det={...DET0}}
+ if(query){query="";$("q").value=""}
  view=v;history.replaceState(null,"","#"+v);
  try{localStorage.setItem("uk.view",v)}catch{}
  render();
@@ -409,6 +433,11 @@ $("add").addEventListener("submit",async e=>{
  try{await db.doc("tasks/"+id).set(t)}catch(err){console.error(err);flash("Uložení selhalo.")}
 });
 
+$("q").addEventListener("input",e=>{const v=e.target.value;if(!v.trim()!=!query.trim())det={...DET0};query=v;render()});
+function clearSearch(){query="";$("q").value="";det={...DET0};render()}
+$("q").addEventListener("keydown",e=>{if(e.key=="Escape"){e.preventDefault();clearSearch();e.target.blur()}});
+$("qx").addEventListener("click",()=>{clearSearch();$("q").focus()});
+
 document.addEventListener("keydown",e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const tg=e.target,tag=tg.tagName;
@@ -421,8 +450,9 @@ document.addEventListener("keydown",e=>{
  gWait=0;
  if(k=="g"){gWait=Date.now();return}
  if(k=="n"){e.preventDefault();$("t").focus();return}
+ if(e.key=="/"){e.preventDefault();$("q").focus();return}
  if(k=="escape"&&det.id){e.preventDefault();closeDet();return}
- if(view!="potvrdit")return;
+ if(view!="potvrdit"||query)return;
  const list=pending();if(!list.length)return;
  const t=list[Math.min(active,list.length-1)];
  if(k=="enter"){if(tag=="BUTTON"||tag=="A")return;e.preventDefault();act(t.id,"ok");focusActive();return}

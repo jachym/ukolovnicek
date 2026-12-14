@@ -332,3 +332,79 @@ test.describe("popis úkolu", () => {
     await expect(page.locator("article.card")).toHaveCount(3);
   });
 });
+
+test.describe("hledání", () => {
+  const SEED_Q = [...SEED, task("u1", { title: "Úklid sdíleného disku", horizon: "pozdeji", description: "smazat staré zálohy" }), task("u2", { title: "Úklid <b>tučně</b>", status: "hotovo", updated_at: ago(2) })];
+  const search = (page) => page.getByRole("searchbox", { name: "Hledat úkoly" });
+
+  test("psaní filtruje bez diakritiky, hotové zvlášť, zrušené ne", async ({ page }) => {
+    await open(page, { seed: SEED_Q });
+    await search(page).fill("uklid");
+    await expect(page.getByRole("heading", { name: "Hledání: 2 úkoly" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Otevřené · 1" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hotové · 1" })).toBeVisible();
+    await expect(row(page, "Úklid sdíleného disku")).toBeVisible();
+    await expect(row(page, "Úklid <b>tučně</b>")).toBeVisible();
+    await expect(page.locator("#content b")).toHaveCount(0);
+    await expect(page.locator("#side")).toBeHidden();
+    await expect(search(page)).toBeFocused();
+    await search(page).fill("zrušený");
+    await expect(page.getByText("Nic nenalezeno pro „zrušený“.")).toBeVisible();
+  });
+
+  test("shoda v popisu ukáže úryvek, víc slov musí sedět všechna", async ({ page }) => {
+    await open(page, { seed: SEED_Q });
+    await search(page).fill("NGINX restart");
+    await expect(page.locator("li.row")).toHaveCount(1);
+    await expect(row(page, "Obnovit certifikát").locator(".snip")).toContainText("restart nginx");
+    await search(page).fill("nginx klávesnice");
+    await expect(page.locator("li.row")).toHaveCount(0);
+  });
+
+  test("klávesa / fokusuje, Esc vymaže a vrátí pohled", async ({ page }) => {
+    await open(page, { seed: SEED_Q });
+    await expect(page.getByRole("heading", { name: "Rychlé · do 15 minut" })).toBeVisible();
+    await page.keyboard.press("/");
+    await expect(search(page)).toBeFocused();
+    await page.keyboard.type("disk");
+    await expect(page.locator("li.row")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(search(page)).toHaveValue("");
+    await expect(page.getByRole("heading", { name: "Rychlé · do 15 minut" })).toBeVisible();
+  });
+
+  test("odškrtnutí ve výsledcích přesune úkol do Hotové", async ({ page }) => {
+    await open(page, { seed: SEED_Q });
+    await search(page).fill("disk");
+    await row(page, "Úklid sdíleného disku").getByRole("checkbox").click();
+    await expect(page.getByRole("heading", { name: "Hotové · 1" })).toBeVisible();
+    await expect(row(page, "Úklid sdíleného disku").getByRole("checkbox")).toBeChecked();
+    expect((await dump(page))["tasks/u1"].status).toBe("hotovo");
+  });
+
+  test("tlačítko ✕ a přepnutí záložky hledání zruší", async ({ page }) => {
+    await open(page, { seed: SEED_Q });
+    await search(page).fill("disk");
+    await expect(tab(page, /Dnes/)).not.toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Vymazat hledání" }).click();
+    await expect(search(page)).toHaveValue("");
+    await expect(search(page)).toBeFocused();
+    await expect(tab(page, /Dnes/)).toHaveAttribute("aria-current", "page");
+    await search(page).fill("disk");
+    await tab(page, /Týden/).click();
+    await expect(search(page)).toHaveValue("");
+    await expect(page.getByRole("heading", { name: "Týden", exact: true })).toBeVisible();
+  });
+
+  test("screenshoty a 360 px", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await open(page, { seed: SEED_Q });
+    await search(page).fill("úklid");
+    await expect(page.locator("li.row")).toHaveCount(2);
+    await page.screenshot({ path: path.join(SHOTS, "desktop-hledani.png"), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(SHOTS, "mobil-hledani.png") });
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+});
