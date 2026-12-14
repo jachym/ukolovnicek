@@ -18,6 +18,15 @@
   ];
   const TARGETS = { linear: "Linear", osobni: "osobní", jpd: "JPD" };
   const STATUSES = ["navrzeno", "ok", "hotovo", "zruseno"];
+  /** Nabízené zdroje; jiná uložená hodnota (např. „linear review“) se zachová. */
+  const SOURCES = [
+    { id: "ručně", label: "ručně" },
+    { id: "slack", label: "Slack" },
+    { id: "porada", label: "porada" },
+    { id: "linear", label: "Linear" },
+    { id: "e-mail", label: "e-mail" },
+    { id: "google-chat", label: "Google Chat" },
+  ];
   const VIEWS = [
     { id: "dnes", label: "Dnes", key: "d" },
     { id: "potvrdit", label: "K potvrzení", key: "p" },
@@ -47,7 +56,41 @@
     if (!STATUSES.includes(o.status)) o.status = "ok";
     if (!(o.target in TARGETS)) o.target = "osobni";
     for (const k of ["source", "link", "note", "description", "due", "created_at", "updated_at"]) o[k] = str(o[k]);
+    o.num = validNum(o.num);
     return o;
+  }
+
+  const validNum = (n) => (Number.isInteger(n) && n > 0 ? n : null);
+
+  /** Další volné číslo úkolu: max + 1, prázdné → 1. */
+  function nextNum(tasks) {
+    let m = 0;
+    for (const t of tasks || []) {
+      const n = validNum(t && t.num);
+      if (n && n > m) m = n;
+    }
+    return m + 1;
+  }
+
+  /** Čísla pro úkoly bez platného num, podle stáří (created_at, pak id): [{id, num}]. */
+  function assignNums(tasks) {
+    let n = nextNum(tasks);
+    return (tasks || [])
+      .filter((t) => t && t.id && !validNum(t.num))
+      .sort((a, b) => str(a.created_at).localeCompare(str(b.created_at)) || str(a.id).localeCompare(str(b.id)))
+      .map((t) => ({ id: t.id, num: n++ }));
+  }
+
+  /** "#12" nebo "". */
+  function fmtNum(t) {
+    const n = validNum(t && t.num);
+    return n ? "#" + n : "";
+  }
+
+  /** Popisek zdroje: známé hodnoty hezky, ostatní tak, jak jsou. */
+  function sourceLabel(s) {
+    const f = SOURCES.find((x) => x.id === str(s));
+    return f ? f.label : str(s);
   }
 
   const isOpen = (t) => t.status !== "hotovo" && t.status !== "zruseno";
@@ -158,7 +201,7 @@
   }
 
   /** Nový dokument úkolu podle datového modelu. Vrací null pro prázdný název. */
-  function newTask(input, now) {
+  function newTask(input, now, num) {
     const i = input || {};
     const title = str(i.title).trim();
     if (!title) return null;
@@ -174,6 +217,7 @@
       note: str(i.note).trim(),
       description: str(i.description).replace(/\s+$/, ""),
       due: fmtDue(i.due) ? str(i.due) : "",
+      ...(validNum(num) ? { num } : {}),
       created_at: ts,
       updated_at: ts,
     };
@@ -221,7 +265,11 @@
     const hits = (tasks || []).map(normalize).filter((t) => {
       if (t.status === "zruseno") return false;
       const hay = SEARCH_FIELDS.map((k) => fold(t[k])).join("\n");
-      return ws.every((w) => hay.includes(w));
+      return ws.every((w) => {
+        const m = /^(#?)(\d+)$/.exec(w);
+        if (m && t.num === Number(m[2])) return true;
+        return !(m && m[1]) && hay.includes(w);
+      });
     });
     return {
       open: sortTasks(hits.filter(isOpen)),
@@ -245,10 +293,10 @@
   }
 
   const UkLogic = {
-    HORIZONS, SIZES, TARGETS, STATUSES, VIEWS, STALE_DAYS, HL, SL,
+    HORIZONS, SIZES, TARGETS, STATUSES, SOURCES, VIEWS, STALE_DAYS, HL, SL,
     normalize, filterView, sortTasks, groupToday, groupByHorizon, counts, isStale,
     fmtDue, fmtAge, plural, safeLink, isReview, bySource, newTask, stepsPrompt, cleanSteps,
-    fold, searchTasks, snippet,
+    fold, searchTasks, snippet, nextNum, assignNums, fmtNum, sourceLabel,
   };
   globalThis.UkLogic = UkLogic;
   if (typeof module !== "undefined" && module.exports) module.exports = UkLogic;
