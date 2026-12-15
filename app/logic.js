@@ -206,10 +206,49 @@
     return t;
   }
 
+  /** Pro hledání: malá písmena, bez diakritiky. */
+  function fold(s) {
+    return str(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  }
+
+  const SEARCH_FIELDS = ["title", "description", "note", "source"];
+  const words = (q) => fold(q).split(/\s+/).filter(Boolean);
+
+  /** Hledání přes název, popis, poznámku a zdroj. Všechna slova musí být nalezena. Prázdný dotaz → null. */
+  function searchTasks(tasks, query) {
+    const ws = words(query);
+    if (!ws.length) return null;
+    const hits = (tasks || []).map(normalize).filter((t) => {
+      if (t.status === "zruseno") return false;
+      const hay = SEARCH_FIELDS.map((k) => fold(t[k])).join("\n");
+      return ws.every((w) => hay.includes(w));
+    });
+    return {
+      open: sortTasks(hits.filter(isOpen)),
+      done: sortTasks(hits.filter((t) => t.status === "hotovo"), "hotovo"),
+    };
+  }
+
+  /** Úryvek textu kolem první shody některého slova dotazu; bez shody "". */
+  function snippet(text, query, len = 80) {
+    const t = str(text).replace(/\s+/g, " ").trim();
+    const f = fold(t);
+    let at = -1;
+    for (const w of words(query)) {
+      const i = f.indexOf(w);
+      if (i >= 0 && (at < 0 || i < at)) at = i;
+    }
+    if (at < 0) return "";
+    const start = Math.max(0, at - Math.floor(len / 3));
+    const end = Math.min(t.length, start + len);
+    return (start > 0 ? "…" : "") + t.slice(start, end).trim() + (end < t.length ? "…" : "");
+  }
+
   const UkLogic = {
     HORIZONS, SIZES, TARGETS, STATUSES, VIEWS, STALE_DAYS, HL, SL,
     normalize, filterView, sortTasks, groupToday, groupByHorizon, counts, isStale,
     fmtDue, fmtAge, plural, safeLink, isReview, bySource, newTask, stepsPrompt, cleanSteps,
+    fold, searchTasks, snippet,
   };
   globalThis.UkLogic = UkLogic;
   if (typeof module !== "undefined" && module.exports) module.exports = UkLogic;

@@ -29,7 +29,7 @@ Nová pole jen jako volitelná. Existující data musí dál fungovat.
 - Žádné další runtime závislosti aplikace; dev závislosti jen pro testy (Playwright, statický server).
 
 ## Testy (povinné před každým PR)
-- Jednotkové: `node --test tests/unit` – každá funkce v `logic.js`.
+- Jednotkové: `npm run test:unit` (= `node --test "tests/unit/*.test.js"`; samotný adresář Node 22 neumí) – každá funkce v `logic.js`.
 - E2E: `npx playwright test` – otevírá `app/index.html` přes lokální statický server, `claude.use("db")` nahrazuje mock z `tests/e2e/mock-claude.js` (in-memory, s `onSnapshot`).
 - Nový kód = nový test. Rozbitý test se opravuje, ne maže.
 
