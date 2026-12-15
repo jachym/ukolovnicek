@@ -12,6 +12,7 @@ Osobní aplikace na správu úkolů. Kontext a rozhodnutí jsou v `docs/` (začn
 ## Datový model (`tasks/<id>`) – nesmí se rozbít
 `title, horizon (hned|dnes|tyden|sprint|pristi|pozdeji), size (rychly|stredni|velky), status (navrzeno|ok|hotovo|zruseno), source, target (linear|osobni|jpd), link, note, due (YYYY-MM-DD|""), created_at, updated_at (ISO)`.
 Volitelná pole: `description` (delší víceřádkový text – popis, návod; od v1.3). `note` zůstává krátká citace ze zdroje.
+`num` (celé číslo ≥ 1, od v1.5) – číslo úkolu `#N` pro odkazování; nový úkol (i ze synchronizace) dostane `max(num) + 1`, staré bez čísla očísluje aplikace podle `created_at`. `source`: `ručně | slack | porada | linear | e-mail | google-chat` (starší jiné hodnoty zůstávají platné), `link` = odkaz na původní zprávu/issue.
 Nová pole jen jako volitelná. Existující data musí dál fungovat.
 
 ## Omezení prostředí artefaktu

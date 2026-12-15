@@ -219,3 +219,62 @@ test("snippet: úryvek kolem shody", () => {
   assert.equal(L.snippet("text", "nic"), "");
   assert.equal(L.snippet(null, "x"), "");
 });
+
+test("nextNum: max + 1, neplatná čísla ignoruje", () => {
+  assert.equal(L.nextNum([]), 1);
+  assert.equal(L.nextNum(null), 1);
+  assert.equal(L.nextNum([{ num: 3 }, { num: 7 }, {}, { num: "9" }, { num: -1 }, { num: 2.5 }, null]), 8);
+});
+
+test("assignNums: jen úkoly bez čísla, podle stáří, navazuje na max", () => {
+  const T = [
+    { id: "b", created_at: "2026-12-02T00:00:00Z" },
+    { id: "a", num: 5, created_at: "2026-12-05T00:00:00Z" },
+    { id: "c", created_at: "2026-12-01T00:00:00Z" },
+    { id: "e" },
+    { id: "d", num: "x", created_at: "2026-12-01T00:00:00Z" },
+    { title: "bez id" },
+  ];
+  assert.deepEqual(L.assignNums(T), [
+    { id: "e", num: 6 },
+    { id: "c", num: 7 },
+    { id: "d", num: 8 },
+    { id: "b", num: 9 },
+  ]);
+  assert.deepEqual(L.assignNums([{ id: "a", num: 1 }]), []);
+  assert.deepEqual(L.assignNums(null), []);
+});
+
+test("fmtNum, normalize num, sourceLabel, SOURCES", () => {
+  assert.equal(L.fmtNum({ num: 12 }), "#12");
+  assert.equal(L.fmtNum({ num: 0 }), "");
+  assert.equal(L.fmtNum({}), "");
+  assert.equal(L.fmtNum(null), "");
+  assert.equal(L.normalize({ num: 4 }).num, 4);
+  assert.equal(L.normalize({ num: "4" }).num, null);
+  assert.equal(L.normalize({}).num, null);
+  assert.equal(L.sourceLabel("slack"), "Slack");
+  assert.equal(L.sourceLabel("linear review"), "linear review");
+  assert.equal(L.sourceLabel(undefined), "");
+  assert.ok(L.SOURCES.some((s) => s.id === "ručně"));
+});
+
+test("newTask: číslo jen když je platné", () => {
+  const now = new Date("2026-12-14T09:00:00Z");
+  assert.equal(L.newTask({ title: "A" }, now, 7).num, 7);
+  assert.equal("num" in L.newTask({ title: "A" }, now), false);
+  assert.equal("num" in L.newTask({ title: "A" }, now, 0), false);
+  assert.equal(L.newTask({ title: "A" }, now).source, "ručně");
+});
+
+test("searchTasks: podle čísla", () => {
+  const T = [
+    { id: "a", title: "První", num: 3 },
+    { id: "b", title: "Druhý", num: 30 },
+    { id: "c", title: "Verze 3 aplikace", num: 4 },
+  ];
+  assert.deepEqual(L.searchTasks(T, "#3").open.map((t) => t.id), ["a"]);
+  assert.deepEqual(L.searchTasks(T, "#30").open.map((t) => t.id), ["b"]);
+  assert.deepEqual(L.searchTasks(T, "3").open.map((t) => t.id).sort(), ["a", "c"]);
+  assert.deepEqual(L.searchTasks(T, "#99").open, []);
+});

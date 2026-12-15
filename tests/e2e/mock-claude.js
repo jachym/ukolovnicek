@@ -23,7 +23,7 @@
       const [c, id] = path.split("/");
       if (c === col) docs.push({ id, data: () => clone(data) });
     }
-    return { docs, size: docs.length, empty: docs.length === 0 };
+    return { docs, size: docs.length, empty: docs.length === 0, metadata: { fromCache: false } };
   }
   function emit() {
     for (const l of listeners) queueMicrotask(() => l.cb(snapshot(l.col)));
